@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { createAuditLogWriter } from "./audit-log";
-import { findMissingTrialTransferRequests, TRIAL_PENDING_VERSION_STATUSES_SQL, type TransferScope } from "./transfer-requests";
+import { findMissingTrialTransferRequests, TRIAL_PENDING_VERSION_STATUSES_SQL, type TransferBackfillScope } from "./transfer-requests";
 
 export function insertTransferRequest(
   database: DatabaseSync,
@@ -78,7 +78,7 @@ export function refreshScopedPendingVersions(database: DatabaseSync, scope: { pa
 }
 
 // Call within the transaction that changes the scope or applies a reviewed backfill.
-export function backfillTrialTransferRequests(database: DatabaseSync, actorId: number | null, scope: TransferScope = {}) {
+export function backfillTrialTransferRequests(database: DatabaseSync, actorId: number | null, scope: TransferBackfillScope = {}) {
   const timestamp = new Date().toISOString();
   const inserted = findMissingTrialTransferRequests(database, scope).filter((request) =>
     insertTransferRequest(database, request.versionId, request.projectId, timestamp));

@@ -10,7 +10,7 @@ function createSample(db: DatabaseSync, suffix: number, projects: number[], pack
   const archive = "https://packages.example.com/trial-eligibility";
   const packageId = Number(db.prepare(
     `INSERT INTO packages (name, code, area_id, owner_id, created_at)
-     SELECT ?, ?, area_id, owner_id, datetime('now') FROM packages WHERE name = '1002CFG'`,
+     SELECT ?, ?, area_id, owner_id, datetime('now') FROM packages WHERE code = '1002CFG'`,
   ).run(name, code).lastInsertRowid);
   packages.push(packageId);
   const versionId = Number(db.prepare(

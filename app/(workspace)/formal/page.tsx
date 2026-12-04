@@ -5,7 +5,6 @@ import { getManagedProjectScope, getProjectWorkflowProjectIds } from "@/lib/acce
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { DEFAULT_LIST_PAGE_SIZE, getPageWindow } from "@/lib/list-pagination";
-import { packageIdentity } from "@/lib/package-identity";
 import { requireWorkflowProject } from "@/lib/project-scope";
 import { readFlash } from "@/lib/flash";
 import { workflowHref } from "@/lib/workflow-links";
@@ -88,7 +87,7 @@ export default async function FormalPage({ searchParams }: {
               <thead><tr><th scope="col">软件包版本</th><th scope="col">节点验证</th><th scope="col">项目</th><th scope="col">试制发布</th><th scope="col">操作</th></tr></thead>
               <tbody>{versions.map((group) => {
                 const version = group[0];
-                const { code } = packageIdentity({ name: version.packageName, code: version.packageCode });
+                const { packageCode: code } = version;
                 const canRelease = managedProjects === null || group.some((record) => managedProjects.has(record.projectId));
                 const skipped = version.bindingMode === "SKIPPED";
                 const kind = version.releaseMode === "RISK";

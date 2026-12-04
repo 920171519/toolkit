@@ -16,7 +16,6 @@ import { getBatchDetail, getIntegrationConclusionContactNames, type BatchItemRow
 import { getBatchSendCheck } from "@/lib/batch-send-check";
 import { createTrialReleaseGuidanceReader } from "@/lib/release-guidance";
 import { formatDateTime } from "@/lib/format";
-import { packageIdentity } from "@/lib/package-identity";
 import { ATTRIBUTION_META, CONCLUSION_META } from "@/lib/constants";
 import { addBatchProgressAction, completeBatchAction, deleteDraftBatchAction, sendBatchAction, terminateBatchAction } from "@/lib/actions/batch";
 import { ActionForm } from "@/components/action-form";
@@ -50,10 +49,6 @@ export default async function BatchDetailPage({
   const search = await searchParams;
   const notice = readFlash(search);
   const { batch, items, progressNotes } = data;
-  const snapshotItems = items.map((item) => ({
-    item,
-    identity: packageIdentity({ name: item.packageName, code: item.packageCode }),
-  }));
   const project = requireWorkflowProject(user, search.project, batch.projectId);
   const listState = getWorkflowListState(search);
   const manager = canManageProjectWorkflowForProject(user, batch.projectId);
@@ -171,7 +166,7 @@ export default async function BatchDetailPage({
                 <InfoTooltip label="测试结论生效范围">本次测试结论同步到标记为“本轮变更”的软件包版本。</InfoTooltip>
               </div>
               <div className={styles.rowActions}>
-                {snapshotItems.some(({ identity }) => identity.name !== identity.code) && <PackageNameToggle controls={snapshotRegionId} />}
+                {items.some(({ packageName, packageCode }) => packageName !== packageCode) && <PackageNameToggle controls={snapshotRegionId} />}
                 <Link href={compareHref} prefetch={false} className="button button-secondary button-sm"><GitCompareArrows size={14} aria-hidden="true" />对比批次</Link>
               </div>
             </div>
@@ -180,7 +175,8 @@ export default async function BatchDetailPage({
                 <table className="data-table">
                   <thead><tr><th>软件包</th><th>正式版本</th><th>试制版本</th><th>上次转测</th><th>本次转测</th><th>归档地址</th><th>变更</th>{showRisk && <th scope="col">风险试制</th>}{showContinuation && <th scope="col">下一步</th>}</tr></thead>
                   <tbody>
-                    {snapshotItems.map(({ item, identity: { code, name } }) => {
+                    {items.map((item) => {
+                      const { packageCode: code, packageName: name } = item;
                       const entry = item.transferRequestId ? riskEntries[item.transferRequestId] : undefined;
                       const riskEntry = entry?.stage === riskStage && entry.batchId === batch.id ? entry : undefined;
                       return <tr key={item.id}>

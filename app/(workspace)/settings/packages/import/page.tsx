@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getLedAreaIds } from "@/lib/access";
-import { packageIdentity } from "@/lib/package-identity";
 import { directoryFilters, directoryHref } from "@/lib/settings-directory";
 import { getLegacyImportPackageOptions } from "@/lib/package-queries";
 import { importLegacyVersionAction } from "@/lib/actions/package-settings";
@@ -46,10 +45,9 @@ export default async function ImportLegacyVersionPage({ searchParams }: {
           <div className="card-body">
             <ActionForm action={importLegacyVersionAction} hidden={listParams} submitText="导入历史版本" footerNote="补录已试制或转正的版本，导入后只新增历史记录。">
               <div className={`form-grid ${styles.formGrid}`}>
-                <SettingsSelect name="packageId" label="软件包" dialogSearchPlaceholder="软件包编码或名称" options={packages.map((pkg) => {
-                  const { code, name } = packageIdentity(pkg);
-                  return { id: pkg.id, label: name === code ? code : `${code} · ${name}` };
-                })} defaultValue={chosen?.id ?? ""} />
+                <SettingsSelect name="packageId" label="软件包" dialogSearchPlaceholder="软件包编码或名称" options={packages.map(({ id, code, name }) => ({
+                  id, label: name === code ? code : `${code} · ${name}`,
+                }))} defaultValue={chosen?.id ?? ""} />
                 <div className="field">
                   <span className="settings-label-help">
                     <label className="label" htmlFor="legacy-version-number">版本号 <span className="required-mark" aria-hidden="true">*</span></label>

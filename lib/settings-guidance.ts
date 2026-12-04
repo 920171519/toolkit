@@ -1,7 +1,6 @@
 import "server-only";
 
 import { canManagePackageArea } from "./access";
-import { packageIdentity } from "./package-identity";
 import type { getSettingsPackageReferences } from "./settings-queries";
 import type { SessionUser } from "./types";
 
@@ -24,7 +23,7 @@ export function packageReferenceGuidance(
   target: "usage" | "owner",
 ) {
   return packages.map((pkg) => {
-    const { code, name } = packageIdentity(pkg);
+    const { code, name } = pkg;
     const canManage = canManagePackageArea(actor, pkg.areaId);
     return {
       title: code === name ? code : `${code} · ${name}`,

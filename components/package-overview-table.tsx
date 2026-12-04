@@ -14,7 +14,6 @@ import { PACKAGE_PROGRESS_META } from "@/lib/constants";
 import { DEFAULT_LIST_PAGE_SIZE, getListPageSize, getPageWindow, readListPage } from "@/lib/list-pagination";
 import { PageLinks } from "@/components/page-links";
 import { PageSizeSelect } from "@/components/page-size-select";
-import { packageIdentity } from "@/lib/package-identity";
 import { EmptyState } from "@/components/ui";
 import { PackageDrawer } from "@/components/package-drawer";
 import identityStyles from "./package-identity.module.css";
@@ -74,20 +73,20 @@ export function PackageOverviewTable({
   const filters = readColumnFilters(Object.fromEntries(params), Object.values(fields));
   const filterSet = Boolean(query || Object.keys(filters).length);
   const header = { path, params: { project: selectedProjectId?.toString(), ...filters, q: query || undefined, pageSize: params.get("pageSize") ?? undefined } };
-  const filtered = packages.map((pkg) => ({ pkg, identity: packageIdentity(pkg) })).filter(({ pkg, identity }) => {
+  const filtered = packages.filter((pkg) => {
     const usageMatches = !(filters.f_usage_project || filters.f_usage_node) || pkg.usages.some((usage) =>
       matchesChoiceFilter(filters, "usage_project", [String(usage.projectId)]) &&
       matchesChoiceFilter(filters, "usage_node", usage.nodeNames.map(nodeOptionValue)));
     return usageMatches &&
-      matchesTextFilter(filters, "name", identity.name) &&
-      matchesTextFilter(filters, "code", identity.code) &&
+      matchesTextFilter(filters, "name", pkg.name) &&
+      matchesTextFilter(filters, "code", pkg.code) &&
       matchesChoiceFilter(filters, "area", [String(pkg.areaId ?? empty)]) &&
       matchesChoiceFilter(filters, "owner", [String(pkg.ownerId ?? empty)]) &&
       matchesTextFilter(filters, "formal", pkg.formalVersion) &&
       (!filters.f_trial || pkg.trialVersions.some((version) => matchesTextFilter(filters, "trial", version))) &&
       [pkg.currentVersion, pkg.inTestVersion, pkg.pendingTransferVersion].some((version) => matchesTextFilter(filters, "current", version)) &&
       matchesChoiceFilter(filters, "status", [pkg.currentStatus ?? (pkg.formalVersion ? "FORMAL_ONLY" : empty)]) &&
-      matchesSearch(identity.code, identity.name, pkg.ownerName, pkg.areaName, pkg.formalVersion,
+      matchesSearch(pkg.code, pkg.name, pkg.ownerName, pkg.areaName, pkg.formalVersion,
         pkg.currentVersion, pkg.inTestVersion, pkg.pendingTransferVersion, ...pkg.trialVersions,
         ...pkg.usages.flatMap((usage) => [usage.projectName, usage.projectCode, ...usage.nodeNames]));
   });
@@ -154,7 +153,8 @@ export function PackageOverviewTable({
                 </tr>
               </thead>
               <tbody>
-                {visible.map(({ pkg, identity: { code } }) => {
+                {visible.map((pkg) => {
+                  const { code } = pkg;
                   const href = urlWith({ open: pkg.id, panel: null });
                   return (
                     <tr key={pkg.id}>

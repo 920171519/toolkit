@@ -12,7 +12,7 @@ function setupBindingFixture(db: DatabaseSync, version = testVersion, projectCod
         trial_released_at, submitted_at, updated_at)
      SELECT id, ?, '绑定流程回归专用', 'https://example.com/archive', 'TRIAL', 'PUSHED',
             'https://example.com/trial', datetime('now'), datetime('now'), datetime('now')
-     FROM packages WHERE name = '1004NET'`,
+     FROM packages WHERE code = '1004NET'`,
   ).run(version).lastInsertRowid);
   try {
     const requestIds = projectCodes.map((projectCode) => {
@@ -458,7 +458,7 @@ test("兼任外项目经理的软件包责任人可确认本包节点，其他�
     JOIN package_versions v ON v.id = r.package_version_id
     JOIN packages p ON p.id = v.package_id
     JOIN projects pr ON pr.id = r.project_id
-    WHERE p.name = '1006KEY' AND v.version = '1.3.0' AND pr.code = 'N1'`).get() as { id: number };
+    WHERE p.code = '1006KEY' AND v.version = '1.3.0' AND pr.code = 'N1'`).get() as { id: number };
 
   try {
     db.prepare("UPDATE packages SET owner_id = (SELECT id FROM users WHERE employee_id = 'MGR002') WHERE id = ?").run(pkg.id);

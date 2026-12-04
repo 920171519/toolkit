@@ -18,7 +18,6 @@ import { requireUser } from "@/lib/auth";
 import { CONCLUSION_META } from "@/lib/constants";
 import { type BatchConclusion } from "@/lib/domain-values";
 import { formatDateTime } from "@/lib/format";
-import { packageIdentity } from "@/lib/package-identity";
 import { readFlash } from "@/lib/flash";
 import { releaseFlowUrl } from "@/lib/release-flow";
 import { requireWorkflowProject } from "@/lib/project-scope";
@@ -70,7 +69,6 @@ export default async function FormalDetailPage({ params, searchParams }: {
   const manageable = records.find((record) => canManageProjectWorkflowForProject(user, record.projectId));
   const version = manageable ?? records[0];
   const pendingBindingFlows = guidance?.pendingFlowCount ?? getPendingBindingFlowCount(versionId);
-  const identity = packageIdentity({ name: version.packageName, code: version.packageCode });
   const batchScope = getBatchEvidenceReadScope(user);
   const canReadEvidenceProject = (projectId: number) => batchScope.projectIds === null || batchScope.projectIds.includes(projectId);
   const requests = getFormalEvidenceRequests(version.versionId);
@@ -92,14 +90,14 @@ export default async function FormalDetailPage({ params, searchParams }: {
   return (
     <>
       <PageHeader
-        title={`${identity.code} ${version.version} · 转正核对`}
-        description={identity.name !== identity.code ? identity.name : undefined}
+        title={`${version.packageCode} ${version.version} · 转正核对`}
+        description={version.packageName !== version.packageCode ? version.packageName : undefined}
         actions={<>
           <Link href={returnHref} prefetch={false} className="button button-secondary"><ArrowLeft size={14} aria-hidden="true" />返回待转正列表</Link>
-          {manageable && <VersionVoidDialog versionId={versionId} code={identity.code} version={version.version}
+          {manageable && <VersionVoidDialog versionId={versionId} code={version.packageCode} version={version.version}
             returnFields={{ ...listState, scopeProjectId: project?.id, from: "formal" }} />}
-          {canPublish && manageable ? <FormDialog label="发布正式版本" title={`转正 ${identity.code} ${version.version}`} description={`${projects.join("、")} 将同步使用该正式版本。`} cancelLabel="取消">
-            <WorkflowPackageName {...identity} />
+          {canPublish && manageable ? <FormDialog label="发布正式版本" title={`转正 ${version.packageCode} ${version.version}`} description={`${projects.join("、")} 将同步使用该正式版本。`} cancelLabel="取消">
+            <WorkflowPackageName code={version.packageCode} name={version.packageName} />
             <ActionForm action={releaseFormalAction} hidden={{ requestId: manageable.requestId, scopeProjectId: project?.id, ...listState }} submitText="提交转正电子流并发布">
               <label className="field">
                 <span className="label">转正电子流网址 <span className="required-mark" aria-hidden="true">*</span></span>

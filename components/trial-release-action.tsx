@@ -2,7 +2,6 @@ import Link from "next/link";
 import { releaseTrialAction } from "@/lib/actions/release";
 import { CONCLUSION_META, TRANSFER_REQUEST_STATUS_META, type TransferRequestStatus } from "@/lib/constants";
 import type { BatchConclusion } from "@/lib/domain-values";
-import { packageIdentity } from "@/lib/package-identity";
 import { getTrialNodeGuidance } from "@/lib/release-guidance";
 import { trialReleaseStateKey, type TrialReadyDisplayVersion } from "@/lib/trial-eligibility";
 import { workflowHref } from "@/lib/workflow-links";
@@ -22,8 +21,7 @@ export function TrialReleaseAction({ managerIds, row, records, projectId, query 
   label?: string;
   triggerClassName?: string;
 }) {
-  const identity = packageIdentity({ name: row.packageName, code: row.packageCode });
-  const title = `${identity.code} ${row.version}`;
+  const title = `${row.packageCode} ${row.version}`;
   const nodeGuidance = getTrialNodeGuidance(row.packageId, managerIds);
   const risk = row.riskProjectCount > 0;
   if (nodeGuidance.length > 0) return <GuidanceDialog label={label} title="试制发布条件"
@@ -32,7 +30,7 @@ export function TrialReleaseAction({ managerIds, row, records, projectId, query 
     <FormDialog label={label} title={`发布 ${title} 试制`}
       description={`发布后同步到全部 ${row.versionProjectCount} 个使用项目。`}
       triggerClassName={triggerClassName} cancelLabel="取消">
-      <WorkflowPackageName {...identity} />
+      <WorkflowPackageName code={row.packageCode} name={row.packageName} />
       <section aria-label="验收依据">
         <h3>验收依据</h3>
         {records.map((record) => {

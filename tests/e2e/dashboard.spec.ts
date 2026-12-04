@@ -7,7 +7,7 @@ test("待安排转测显示完整数量和按时间排列的四个版本", async
   const db = openE2eDatabase();
   const name = "工作台转测预览项目";
   const submittedAt = "2026-11-28T00:00:00.000Z";
-  const packageRow = db.prepare("SELECT id FROM packages WHERE name = '1002CFG' AND code = 'CFG'").get() as { id: number };
+  const packageRow = db.prepare("SELECT id FROM packages WHERE name = 'CFG' AND code = '1002CFG'").get() as { id: number };
   const manager = db.prepare("SELECT id FROM users WHERE employee_id = 'MGR001'").get() as { id: number };
   const versionIds: number[] = [];
   let projectId: number | undefined;

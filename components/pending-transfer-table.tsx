@@ -16,7 +16,6 @@ import { cancelTransferAction } from "@/lib/actions/transfer";
 import { columnFilterKeys, filterOptions, matchesChoiceFilter, matchesDateFilter, matchesTextFilter, type ColumnFilterField } from "@/lib/column-filters";
 import { getPageWindow } from "@/lib/list-pagination";
 import { LocalPagination } from "@/components/local-pagination";
-import { packageIdentity } from "@/lib/package-identity";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { workflowHref } from "@/lib/workflow-links";
 import type { PendingTransferGroup, PendingTransferItem } from "@/lib/pending-transfer-queries";
@@ -74,13 +73,12 @@ export function PendingTransferTable({ group, scopeProjectId, hasProjectWorkflow
 
   const rows = items.map((item) => ({
     item,
-    identity: packageIdentity({ name: item.packageName, code: item.packageCode }),
     checked: Boolean(item.canInclude) && selectionFor(item.packageId) === item.versionId,
   }));
-  const matchingRows = rows.filter(({ item, identity, checked }) =>
+  const matchingRows = rows.filter(({ item, checked }) =>
     matchesChoiceFilter(filters, "selection", [checked ? "selected" : "unselected"]) &&
-    matchesTextFilter(filters, "code", identity.code) &&
-    matchesTextFilter(filters, "package_name", identity.name) &&
+    matchesTextFilter(filters, "code", item.packageCode) &&
+    matchesTextFilter(filters, "package_name", item.packageName) &&
     matchesTextFilter(filters, "version", item.version) &&
     matchesChoiceFilter(filters, "submitter", [submitterValue(item)]) &&
     matchesDateFilter(filters, "submitted", formatDate(item.submittedAt)) &&
@@ -163,22 +161,22 @@ export function PendingTransferTable({ group, scopeProjectId, hasProjectWorkflow
               <th scope="col">操作</th>
             </tr>
           </thead>
-          <tbody>{visibleRows.map(({ item, identity, checked }) => (
+          <tbody>{visibleRows.map(({ item, checked }) => (
             <tr key={item.requestId}>
               {selection && <td className={styles.selectionCell}>{item.canInclude ? <input type="checkbox"
-                aria-label={`本轮转测 ${identity.code} ${item.version}`}
+                aria-label={`本轮转测 ${item.packageCode} ${item.version}`}
                 checked={checked}
                 onChange={(event) => choose(item.packageId, event.target.checked ? item.versionId : null)} /> : item.draftBatch
                   ? <Link href={workflowHref(`/integration/${item.draftBatch.id}`, scopeProjectId === undefined ? undefined : item.draftBatch.projectId, { ...returnState, fromRequests: "1" })} prefetch={false} className="archive-link">{item.draftBatch.code} 草稿占用</Link>
                   : <span className="small muted">{item.draftReserved ? "草稿占用" : item.packageActive ? "不在项目使用范围" : "软件包已停用"}</span>}</td>}
-              <th scope="row"><strong className="mono">{identity.code}</strong></th>
+              <th scope="row"><strong className="mono">{item.packageCode}</strong></th>
               <td><Badge tone="slate">{item.version}</Badge><p className={styles.tableExcerpt} title={item.changeSummary}>{item.changeSummary}</p></td>
               <td>{item.submittedByName ?? "未知申请人"}</td>
               <td className={styles.nowrap}><time dateTime={item.submittedAt}>{formatDateTime(item.submittedAt)}</time></td>
               <td><ExternalLink href={item.archiveUrl}>归档包</ExternalLink></td>
               <td className="cell-actions"><div className={styles.cardActions}>
                 <Link href={workflowHref("/packages", projectId, { open: item.packageId })} prefetch={false} className="button button-secondary button-sm"
-                  aria-label={`查看 ${identity.code} 详情`}
+                  aria-label={`查看 ${item.packageCode} 详情`}
                   onClick={(event) => {
                     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
@@ -186,8 +184,8 @@ export function PendingTransferTable({ group, scopeProjectId, hasProjectWorkflow
                     setActivePackage(item.packageId);
                   }}>详情</Link>
                 {item.riskAction}
-                {item.canCancel && <FormDialog label="撤回申请" title={`撤回 ${identity.code} ${item.version}`} description="将永久删除此版本记录及其在所有使用项目中的转测申请。" triggerClassName="button button-ghost button-sm" cancelLabel="取消">
-                  <WorkflowPackageName {...identity} />
+                {item.canCancel && <FormDialog label="撤回申请" title={`撤回 ${item.packageCode} ${item.version}`} description="将永久删除此版本记录及其在所有使用项目中的转测申请。" triggerClassName="button button-ghost button-sm" cancelLabel="取消">
+                  <WorkflowPackageName code={item.packageCode} name={item.packageName} />
                   <ActionForm action={cancelTransferAction} hidden={{ versionId: item.versionId, scopeProjectId, ...returnState }}
                     submitText="确认撤回" submitVariant="outline-danger" submitClassName="button-sm" />
                 </FormDialog>}

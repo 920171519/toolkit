@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { correctLegacyVersionAction } from "@/lib/actions/package-settings";
-import { packageIdentity } from "@/lib/package-identity";
 import { getImportedPackageVersions, getLegacyVersionForCorrection } from "@/lib/settings-queries";
 import { directoryFilters, directoryHref } from "@/lib/settings-directory";
 import { ActionForm } from "@/components/action-form";
@@ -43,7 +42,7 @@ export default async function LegacyVersionCorrectionPage({ params, searchParams
       </>
     );
   }
-  const { code } = packageIdentity({ code: existing.packageCode, name: existing.packageName });
+  const { packageCode: code } = existing;
 
   return (
     <>

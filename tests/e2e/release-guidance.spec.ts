@@ -75,7 +75,7 @@ test("已转正历史保留绑定电子流参与者的只读入口", async ({ pa
        FROM packages p JOIN projects pr ON pr.code = 'N1'
        JOIN project_nodes n ON n.project_id = pr.id AND n.name = 'EVT'
        JOIN users u ON u.employee_id = 'VALID001'
-       WHERE p.name = '1006KEY' OR p.code = '1006KEY'`,
+       WHERE p.code = '1006KEY'`,
     ).get() as { packageId: number; projectId: number; nodeId: number; approverId: number };
     const timestamp = "2026-11-07T01:00:00.000Z";
     versionId = database.prepare(

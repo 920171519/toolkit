@@ -238,12 +238,12 @@ function seedAll(db: DatabaseSync) {
     ["1008MED", "MED", "媒体编解码组件：音视频硬件编解码与媒体能力封装。", areaIds[0], wangLei],
   ] as const;
   const packageIds: number[] = [];
-  const codeToId = new Map<string, number>();
-  for (const [name, code, description, areaId, ownerId] of packageSeeds) {
+  const packageIdByName = new Map<string, number>();
+  for (const [code, name, description, areaId, ownerId] of packageSeeds) {
     const result = insertPackage.run(name, code, description, areaId, ownerId, createdAt);
     const id = Number(result.lastInsertRowid);
     packageIds.push(id);
-    codeToId.set(code, id);
+    packageIdByName.set(name, id);
   }
 
   const insertUsage = db.prepare(
@@ -260,7 +260,7 @@ function seedAll(db: DatabaseSync) {
     MED: [n1Nodes[0], n1Nodes[1], n1Nodes[2], m2Nodes[0], m2Nodes[1], t3Nodes[2], x0Nodes[0], x0Nodes[2]],
   };
   for (const [code, nodeIds] of Object.entries(usageByProjectNode)) {
-    const packageId = codeToId.get(code);
+    const packageId = packageIdByName.get(code);
     if (!packageId) continue;
     for (const nodeId of nodeIds) {
       const projectIndex = nodesByProject.findIndex((nodes) => nodes.includes(nodeId));
@@ -290,7 +290,7 @@ function seedAll(db: DatabaseSync) {
       voidedAt?: string;
     } = {},
   ): VersionSeed => {
-    const packageId = codeToId.get(code);
+    const packageId = packageIdByName.get(code);
     if (!packageId) throw new Error(`Unknown package ${code}`);
     const archiveUrl = archive(code, version);
     const result = insertVersion.run(
@@ -489,7 +489,7 @@ function seedAll(db: DatabaseSync) {
   }
   function trialVersionsFor(packageCode: string) {
     return activeTrials
-      .filter((version) => version.packageId === codeToId.get(packageCode))
+      .filter((version) => version.packageId === packageIdByName.get(packageCode))
       .map((version) => version.version)
       .join(", ");
   }
@@ -528,7 +528,7 @@ function seedAll(db: DatabaseSync) {
     );
     const batchId = Number(result.lastInsertRowid);
     for (const packageCode of packagesByProject[projectIndex]) {
-      const packageId = codeToId.get(packageCode);
+      const packageId = packageIdByName.get(packageCode);
       if (!packageId) continue;
       const formal = formalVersions.get(packageCode);
       if (!formal) continue;
@@ -795,6 +795,6 @@ function seedAll(db: DatabaseSync) {
   // 历史数据默认视为软件经理已评估过绑定推送；新流程发布试制后需由软件经理明确推送。
   db.exec("UPDATE binding_requirements SET pushed_at = created_at, pushed_by = (SELECT trial_released_by FROM version_transfer_requests WHERE id = binding_requirements.request_id) WHERE pushed_at IS NULL");
   db.exec("UPDATE package_versions SET binding_mode = 'PUSHED' WHERE status IN ('TRIAL','PENDING_FORMAL','FORMAL') AND EXISTS (SELECT 1 FROM binding_requirements br WHERE br.package_version_id = package_versions.id)");
-  db.prepare("UPDATE packages SET trial_overdue_days = 3 WHERE code = 'KEY'").run();
-  db.prepare("UPDATE packages SET trial_overdue_days = 5 WHERE code = 'NET'").run();
+  db.prepare("UPDATE packages SET trial_overdue_days = 3 WHERE code = '1006KEY'").run();
+  db.prepare("UPDATE packages SET trial_overdue_days = 5 WHERE code = '1004NET'").run();
 }

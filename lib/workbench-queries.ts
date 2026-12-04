@@ -11,7 +11,6 @@ import {
 } from "./binding-barcode-results";
 import { all, db, one } from "./db";
 import { getReadNotificationKeys } from "./notification-reads";
-import { packageIdentity } from "./package-identity";
 import { getPendingTransferPreviews } from "./pending-transfer-queries";
 import { getWorkbenchPendingFormalRows } from "./release-queue-queries";
 import { getWorkbenchTrialReadyRows } from "./trial-eligibility";
@@ -71,9 +70,8 @@ export type PersonalDashboard = {
   counts: { tasks: number; alerts: number; notifications: number; myActiveVersions: number };
 };
 
-function workbenchVersionLabel(row: { packageName: string; packageCode: string; version: string }) {
-  const { code } = packageIdentity({ name: row.packageName, code: row.packageCode });
-  return `${code} ${row.version}`;
+function workbenchVersionLabel(row: { packageCode: string; version: string }) {
+  return `${row.packageCode} ${row.version}`;
 }
 
 export function getPersonalDashboard(user: SessionUser): PersonalDashboard {

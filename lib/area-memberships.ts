@@ -26,6 +26,24 @@ export function getAreaMemberships(userId?: number) {
   );
 }
 
+export function getActiveAreaMemberOptions(areaIds: readonly number[]) {
+  if (areaIds.length === 0) return [];
+  const members = all<{ id: number; name: string; employeeId: string; areaId: number }>(
+    `WITH memberships AS (
+      ${membershipRowsSql}
+    )
+    SELECT u.id, u.name, u.employee_id AS employeeId, m.area_id AS areaId
+    FROM memberships m JOIN users u ON u.id = m.user_id AND u.is_active = 1
+    WHERE m.area_id IN (${areaIds.map(() => "?").join(", ")})
+    ORDER BY u.name, u.id, m.area_id`,
+    ...areaIds,
+  );
+  return Array.from(Map.groupBy(members, ({ id }) => id).values(), (rows) => {
+    const { id, name, employeeId } = rows[0];
+    return { id, name, employeeId, areaIds: rows.map(({ areaId }) => areaId) };
+  });
+}
+
 export function getAssignedAreaIds(userId: number): number[] {
   return all<{ areaId: number }>(assignedAreaIdsSql, ...assignmentTables.map(() => userId)).map(({ areaId }) => areaId);
 }

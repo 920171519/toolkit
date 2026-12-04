@@ -15,7 +15,6 @@ import { getWorkflowListState } from "@/lib/workflow-list";
 import { getAssignedTrialRequestIds, getBatchEvidenceReadScope, getManagedProjectScope, getProjectWorkflowProjectIds, getReadableLinkedBatchEvidence } from "@/lib/access";
 import { abandonTrialReleaseAction } from "@/lib/actions/release";
 import { requireUser } from "@/lib/auth";
-import { packageIdentity } from "@/lib/package-identity";
 import { requireWorkflowProject } from "@/lib/project-scope";
 import { readFlash } from "@/lib/flash";
 import { trialBindingStatuses, trialQueueKey, trialQueueParams, trialReleaseStatuses, type TrialSearchParams } from "@/lib/trial-queue";
@@ -27,10 +26,6 @@ import identityStyles from "@/components/package-identity.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "试制与绑定验证" };
-
-function displayPackage({ packageName, packageCode }: Pick<TrialReadyDisplayVersion, "packageName" | "packageCode">) {
-  return packageIdentity({ name: packageName, code: packageCode });
-}
 
 function riskRelease(row: TrialReadyDisplayVersion) {
   return row.riskProjectCount > 0;
@@ -109,7 +104,7 @@ export default async function TrialPage({ searchParams }: { searchParams: Promis
   }).sort((first, second) => second.isOverdue - first.isOverdue || second.pendingFlowCount - first.pendingFlowCount);
   const bindingCount = showBindings ? trials.length : getTrialVersionCount(scope, assignedRequestIds);
   const packageLink = (row: TrialReadyDisplayVersion | TrialVersionRow) => (
-    <Link href={workflowHref("/packages", projectId, { open: row.packageId })} prefetch={false} className={`archive-link mono ${identityStyles.code}`}>{displayPackage(row).code}</Link>
+    <Link href={workflowHref("/packages", projectId, { open: row.packageId })} prefetch={false} className={`archive-link mono ${identityStyles.code}`}>{row.packageCode}</Link>
   );
 
   const identityColumns: TrialTableColumn<TrialReadyDisplayVersion | TrialVersionRow>[] = [
@@ -118,11 +113,8 @@ export default async function TrialPage({ searchParams }: { searchParams: Promis
       label: "软件包",
       filterLabel: "软件包编码或名称",
       sortLabel: "按软件包编码排序",
-      value: (row) => displayPackage(row).code,
-      filterValues: (row) => {
-        const { code, name } = displayPackage(row);
-        return [code, name];
-      },
+      value: (row) => row.packageCode,
+      filterValues: (row) => [row.packageCode, row.packageName],
       cell: packageLink,
     },
     { key: "version", label: "版本", value: (row) => row.version, cell: (row) => <span className={`mono ${styles.version}`}>{row.version}</span> },
@@ -224,12 +216,11 @@ export default async function TrialPage({ searchParams }: { searchParams: Promis
 
       {!showBindings && <TrialQueueTable
         kind="release" title="待发布试制" rows={ready} columns={releaseColumns} query={query} projectId={projectId}
-        rowKey={(row) => row.versionId} details={(row) => [displayPackage(row).name, ...row.records.map((record) => record.projectCode)]}
+        rowKey={(row) => row.versionId} details={(row) => [row.packageName, ...row.records.map((record) => record.projectCode)]}
         emptyTitle="没有待发试制的项目版本"
         actions={(row) => {
           const risk = riskRelease(row);
-          const identity = displayPackage(row);
-          const title = `${identity.code} ${row.version}`;
+          const title = `${row.packageCode} ${row.version}`;
           const releaseFields = { ...query, requestId: row.requestId, scopeProjectId: projectId, eligibility: trialReleaseStateKey(row) };
           return (
             <div className={styles.actions}>
@@ -238,7 +229,7 @@ export default async function TrialPage({ searchParams }: { searchParams: Promis
                 <FormDialog label={risk ? "撤回风险试制" : "放弃"} title={risk ? `撤回 ${title} 风险试制` : `放弃发布 ${title} 试制`}
                   description={risk ? "该版本将退出风险发布队列，待转测申请和集成测试继续进行。" : "该版本将作废，所有使用项目均停止发布该版本。"}
                   triggerClassName="button button-ghost button-sm" cancelLabel="取消">
-                  <WorkflowPackageName {...identity} />
+                  <WorkflowPackageName code={row.packageCode} name={row.packageName} />
                   <ActionForm action={abandonTrialReleaseAction} hidden={releaseFields}
                     submitText={risk ? "确认撤回风险试制" : "提交结论并放弃试制"} submitVariant={risk ? "secondary" : "danger"} submitClassName="button-sm"
                     confirmMessage={risk ? `${title} 将退出风险试制队列，转测与测试继续。` : `${title} 将在全部使用项目中作废。`}>
@@ -248,7 +239,7 @@ export default async function TrialPage({ searchParams }: { searchParams: Promis
                     </label>
                   </ActionForm>
                 </FormDialog>
-                {risk && <VersionVoidDialog versionId={row.versionId} code={identity.code} version={row.version}
+                {risk && <VersionVoidDialog versionId={row.versionId} code={row.packageCode} version={row.version}
                   returnFields={{ ...releaseFields, voidFrom: "trial-queue" }} triggerClassName="button button-outline-danger button-sm" />}
               </>}
               <Link href={workflowHref("/trial/ready/" + row.requestId, projectId, query)} className="button button-ghost button-sm" prefetch={false}>详情</Link>
@@ -259,7 +250,7 @@ export default async function TrialPage({ searchParams }: { searchParams: Promis
 
       {showBindings && <TrialQueueTable
         kind="binding" title="试制版本绑定验证" rows={trials} columns={bindingColumns} query={query} projectId={projectId}
-        rowKey={(row) => row.requestId} details={(row) => [displayPackage(row).name, row.projectCode]}
+        rowKey={(row) => row.requestId} details={(row) => [row.packageName, row.projectCode]}
         emptyTitle="没有正在绑定验证的试制版本"
         actions={(row) => <Link href={workflowHref("/trial/" + row.requestId, projectId, query)} prefetch={false} className="archive-link">
           {row.bindingMode === "PENDING" && managesActiveProject(row.projectId) ? "决定绑定方式" : "查看节点与审批"} <ArrowRight size={12} />

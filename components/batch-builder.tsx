@@ -8,7 +8,6 @@ import type { BatchCandidatePackage } from "@/lib/batch-queries";
 import { PACKAGE_STATUS_META } from "@/lib/constants";
 import { getPageWindow } from "@/lib/list-pagination";
 import { LocalPagination } from "@/components/local-pagination";
-import { packageIdentity } from "@/lib/package-identity";
 import { Badge, EmptyState } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
 import { DialogSurface } from "@/components/form-dialog";
@@ -80,7 +79,7 @@ export function BatchBuilder({
     const included = includeOverrides.get(candidate.packageId) ?? (draft ? Boolean(savedVersion(candidate)) : choice !== null || previous !== null);
     const carryPrevious = manualVersion === undefined && previous !== null;
     const changed = !carryPrevious && version?.requestStatus === "PENDING" && version.status !== "VOID";
-    return { candidate, identity: packageIdentity({ name: candidate.packageName, code: candidate.packageCode }), versionId, version, included, carryPrevious, changed };
+    return { candidate, versionId, version, included, carryPrevious, changed };
   });
   const included = rows.filter((row) => row.included);
   const changedCount = included.filter((row) => row.changed).length;
@@ -92,7 +91,7 @@ export function BatchBuilder({
   }));
   const term = query.trim().toLocaleLowerCase();
   const hasPendingVersion = (candidate: BatchCandidatePackage) => candidate.versions.some(({ status, requestStatus }) => status !== "VOID" && requestStatus === "PENDING");
-  const matches = rows.filter(({ candidate, identity }) => (!pendingOnly || hasPendingVersion(candidate)) && `${identity.code} ${identity.name} ${candidate.ownerName ?? ""}`.toLocaleLowerCase().includes(term));
+  const matches = rows.filter(({ candidate }) => (!pendingOnly || hasPendingVersion(candidate)) && `${candidate.packageCode} ${candidate.packageName} ${candidate.ownerName ?? ""}`.toLocaleLowerCase().includes(term));
   const pageSize = 25;
   const { current: page, pages, offset, end } = getPageWindow(matches.length, pageSize, requestedPage);
   const visibleRows = matches.slice(offset, end);
@@ -154,13 +153,13 @@ export function BatchBuilder({
               </tr>
             </thead>
             <tbody>
-              {visibleRows.map(({ candidate, identity, versionId, version, included: includedInBatch, carryPrevious, changed }) => (
+              {visibleRows.map(({ candidate, versionId, version, included: includedInBatch, carryPrevious, changed }) => (
                 <tr key={candidate.packageId} className={styles.selectionRow} data-included={includedInBatch}>
                   <td>
                     <input
                       type="checkbox"
                       checked={includedInBatch}
-                      aria-label={`本轮转测 ${identity.code}`}
+                      aria-label={`本轮转测 ${candidate.packageCode}`}
                       onChange={(event) => {
                         const include = event.target.checked;
                         setIncludeOverrides((current) => new Map(current).set(candidate.packageId, include));
@@ -168,9 +167,9 @@ export function BatchBuilder({
                     />
                   </td>
                   <td>
-                    <strong className={`mono ${styles.packageName}`}>{identity.code}</strong>
+                    <strong className={`mono ${styles.packageName}`}>{candidate.packageCode}</strong>
                     <div className={`small muted ${styles.packageName}`}>
-                      {identity.name !== identity.code && <span className={nameVisibility.name}>{identity.name} · </span>}
+                      {candidate.packageName !== candidate.packageCode && <span className={nameVisibility.name}>{candidate.packageName} · </span>}
                       {candidate.ownerName ?? "责任人待定"}
                     </div>
                   </td>
@@ -184,7 +183,7 @@ export function BatchBuilder({
                       className="select"
                       value={versionId}
                       disabled={!includedInBatch}
-                      aria-label={`${identity.code} 本次转测版本`}
+                      aria-label={`${candidate.packageCode} 本次转测版本`}
                       onChange={(event) => {
                         const value = Number(event.target.value);
                         setSelected((current) => {

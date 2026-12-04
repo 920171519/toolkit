@@ -8,7 +8,6 @@ import { submitTransferAction } from "@/lib/actions/transfer";
 import type { ActionState } from "@/lib/action-state";
 import { getPageWindow } from "@/lib/list-pagination";
 import { LocalPagination } from "@/components/local-pagination";
-import { packageIdentity } from "@/lib/package-identity";
 import { invalidTransferFields, TRANSFER_CHANGE_SUMMARY_MIN_LENGTH, type TransferFormFields } from "@/lib/transfer-form-validation";
 import nameVisibility from "./package-name-toggle.module.css";
 import styles from "./workflow-queue.module.css";
@@ -47,7 +46,6 @@ export function TransferRequestForm({ packages, scopeProjectId, initialPackageId
   const submitHintId = useId();
 
   const selected = packages.find((pkg) => pkg.id === packageId) ?? null;
-  const selectedIdentity = selected ? packageIdentity(selected) : null;
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     if (!keyword) return packages;
@@ -72,11 +70,11 @@ export function TransferRequestForm({ packages, scopeProjectId, initialPackageId
             <span className="label" id={packageLabelId}>软件包 <span className="required-mark" aria-hidden="true">*</span></span>
             <PackageNameToggle controls={packageResultsId} />
           </div>
-          {selected && selectedIdentity ? (
+          {selected ? (
             <div className="package-picked" id={packageResultsId}>
               <span className={styles.packageChoiceLabel}>
-                <strong className="mono">{selectedIdentity.code}</strong>
-                {selectedIdentity.name !== selectedIdentity.code && <span className={`small muted ${nameVisibility.name}`}> · {selectedIdentity.name}</span>}
+                <strong className="mono">{selected.code}</strong>
+                {selected.name !== selected.code && <span className={`small muted ${nameVisibility.name}`}> · {selected.name}</span>}
                 {selected.ownerName && <span className="small muted"> · 责任人 {selected.ownerName}</span>}
               </span>
               <button type="button" className={`button button-ghost button-sm ${styles.packageChoiceAside}`} aria-label="更换软件包" onClick={() => setPackageId(null)}>更换</button>
@@ -99,7 +97,7 @@ export function TransferRequestForm({ packages, scopeProjectId, initialPackageId
                   <span className="small muted">没有匹配的软件包</span>
                   <button type="button" className="button button-secondary button-sm" onClick={() => { setSearch(""); setPage(1); }}>清除搜索</button>
                 </div> : visible.map((pkg) => {
-                  const { code, name } = packageIdentity(pkg);
+                  const { code, name } = pkg;
                   return <button type="button" className="package-pick-item" key={pkg.id} onClick={() => setPackageId(pkg.id)} data-testid={`transfer-package-${pkg.id}`}>
                     <span className={styles.packageChoiceLabel}>
                       <strong className="mono">{code}</strong>

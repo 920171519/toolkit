@@ -4,13 +4,13 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getLedAreaIds } from "@/lib/access";
+import { getActiveAreaMemberOptions } from "@/lib/area-memberships";
 import { filterOptions, matchesChoiceFilter, matchesNumberFilter, matchesTextFilter, readColumnFilters } from "@/lib/column-filters";
 import { PACKAGE_PROGRESS_META } from "@/lib/constants";
 import { getPackageSettingsDirectory } from "@/lib/package-queries";
-import { getActivePersonOptions, getResponsibilityAreaOptions } from "@/lib/organization-queries";
+import { getResponsibilityAreaOptions } from "@/lib/organization-queries";
 import { readFlash } from "@/lib/flash";
 import { getListPageSize } from "@/lib/list-pagination";
-import { packageIdentity, PACKAGE_CODE_EXAMPLE, PACKAGE_CODE_PATTERN } from "@/lib/package-identity";
 import { savePackageAction } from "@/lib/actions/package-settings";
 import { directoryColumnFields, directoryHref, directoryPage } from "@/lib/settings-directory";
 import { readListSearchQuery, wordSearchMatcher } from "@/lib/search-text";
@@ -21,7 +21,7 @@ import { PackageNameToggle } from "@/components/package-name-toggle";
 import nameVisibility from "@/components/package-name-toggle.module.css";
 import { DirectoryFilterBar, DirectoryPagination } from "@/components/settings-directory";
 import directoryStyles from "@/components/settings-directory.module.css";
-import { SettingsSelect } from "@/components/settings-select";
+import { PackageAssignmentFields } from "@/components/package-assignment-fields";
 import { FormDialog } from "@/components/form-dialog";
 import { GuidanceDialog } from "@/components/guidance-dialog";
 import styles from "./package-settings.module.css";
@@ -47,7 +47,7 @@ export default async function PackagesSettingsPage({
   const notice = readFlash(params);
   const areas = getResponsibilityAreaOptions({ orderBy: "id" }).filter((area) => isAdmin || ledAreas.has(area.id));
   const packages = getPackageSettingsDirectory(isAdmin ? null : [...ledAreas]);
-  const people = getActivePersonOptions();
+  const people = getActiveAreaMemberOptions(areas.map(({ id }) => id));
   const areaOptions = areas.map((area) => ({ value: String(area.id), label: area.name }));
   if (packages.some((pkg) => pkg.areaId === null)) {
     areaOptions.push({ value: missing, label: "未归属" });
@@ -81,17 +81,17 @@ export default async function PackagesSettingsPage({
     f_enabled: params.f_enabled ?? oldState,
   }, Object.values(fields));
   const pageSize = getListPageSize(params.pageSize);
-  const matching = packages.map((pkg) => ({ pkg, identity: packageIdentity(pkg) })).filter(({ pkg, identity }) => {
-    return matchesTextFilter(filters, fields.code.key, identity.code)
-      && matchesTextFilter(filters, fields.name.key, identity.name)
+  const matching = packages.filter((pkg) => {
+    return matchesTextFilter(filters, fields.code.key, pkg.code)
+      && matchesTextFilter(filters, fields.name.key, pkg.name)
       && matchesChoiceFilter(filters, fields.area.key, [String(pkg.areaId ?? missing)])
       && matchesChoiceFilter(filters, fields.owner.key, [String(pkg.ownerId ?? missing)])
       && matchesNumberFilter(filters, fields.versions.key, pkg.versionCount)
       && matchesNumberFilter(filters, fields.nodes.key, pkg.usageCount)
       && matchesChoiceFilter(filters, fields.enabled.key, [pkg.isActive ? "active" : "inactive"])
       && matchesChoiceFilter(filters, fields.progress.key, [pkg.currentStatus ?? missing])
-      && matchesSearch(identity.code, identity.name, pkg.areaName, pkg.ownerName);
-  }).sort((a, b) => a.identity.code.localeCompare(b.identity.code, "zh-CN", { numeric: true }) || a.pkg.id - b.pkg.id);
+      && matchesSearch(pkg.code, pkg.name, pkg.areaName, pkg.ownerName);
+  }).sort((a, b) => a.code.localeCompare(b.code, "zh-CN", { numeric: true }) || a.id - b.id);
   const { items: rows, page, pages, total } = directoryPage(matching, params.page, pageSize);
   const listParams = { ...filters, q: query || undefined, pageSize: String(pageSize), page: page > 1 ? String(page) : undefined };
   const headerProps = { path, params: listParams };
@@ -106,12 +106,11 @@ export default async function PackagesSettingsPage({
             <div className={`form-grid ${styles.formGrid}`}>
               <label className="field">
                 <span className="label">软件包编码</span>
-                <input className="input" name="code" placeholder={"例如 " + PACKAGE_CODE_EXAMPLE} pattern={PACKAGE_CODE_PATTERN} title="5 位数字加 3 位字母" required />
+                <input className="input" name="code" placeholder="例如 OTA-01" required />
               </label>
               <label className="field"><span className="label">软件包名称</span><input className="input" name="name" placeholder="例如 OTA 升级服务" required /></label>
-              <SettingsSelect name="areaId" label="责任田" options={areas.map(({ id, name }) => ({ id, label: name }))} defaultValue={areas.length === 1 ? areas[0].id : ""} />
-              <SettingsSelect name="ownerId" label="责任人" dialogSearchPlaceholder="姓名或工号"
-                options={people.map((person) => ({ id: person.id, label: `${person.name} · ${person.employeeId}` }))} />
+              <PackageAssignmentFields areas={areas.map(({ id, name }) => ({ id, label: name }))}
+                owners={people.map(({ id, name, employeeId, areaIds }) => ({ id, label: `${name} · ${employeeId}`, areaIds }))} />
               <label className="field span-2"><span className="label">说明</span><textarea className="textarea" name="description" /></label>
               <label className="field"><span className="label">试制超期天数 <span className="required-mark" aria-hidden="true">*</span></span><input className="input" type="number" name="trialOverdueDays" min={1} max={365} defaultValue={7} required /></label>
               <input type="hidden" name="isActive" value="on" />
@@ -124,8 +123,8 @@ export default async function PackagesSettingsPage({
               title: "尚未配置责任田", detail: "新建软件包时需要指定所属责任田。",
               href: "/settings/areas", actionLabel: "前往责任田配置",
             }] : [{
-              title: "没有启用的责任人账号", detail: isAdmin ? "请先启用可担任软件包责任人的账号。" : "请联系管理员启用可担任软件包责任人的账号。",
-              href: isAdmin ? "/settings/users" : undefined, actionLabel: "查看人员与角色",
+              title: "可维护的责任田中没有启用人员", detail: "请先为责任田添加已启用人员。",
+              href: "/settings/areas", actionLabel: "前往责任田配置",
             }]} />
         )}
       </>} />
@@ -150,12 +149,12 @@ export default async function PackagesSettingsPage({
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ pkg, identity }) => {
+              {rows.map((pkg) => {
                 const detailHref = directoryHref(`${path}/${pkg.id}`, listParams);
                 return (
                   <tr key={pkg.id}>
-                    <th scope="row" className={styles.code}><Link href={detailHref} className="archive-link" prefetch={false}>{identity.code}</Link></th>
-                    <td className={nameVisibility.name}><span className={`${styles.name} ${styles.nameExcerpt}`} title={identity.name}>{identity.name}</span></td>
+                    <th scope="row" className={styles.code}><Link href={detailHref} className="archive-link" prefetch={false}>{pkg.code}</Link></th>
+                    <td className={nameVisibility.name}><span className={`${styles.name} ${styles.nameExcerpt}`} title={pkg.name}>{pkg.name}</span></td>
                     <td>
                       <span className={styles.name}>{pkg.areaName ?? "未归属"}</span>
                       <span className={`small muted ${styles.name}`}>{pkg.ownerName ?? "待指定"}</span>
@@ -165,7 +164,7 @@ export default async function PackagesSettingsPage({
                     <td>
                       {pkg.currentStatus ? <StatusPill status={pkg.currentStatus} /> : <span className="muted" aria-label="无在途流程">—</span>}
                     </td>
-                    <td className="cell-actions"><Link href={detailHref} className="button button-secondary button-sm" aria-label={`配置 ${identity.code}`} prefetch={false}>配置 <ArrowUpRight size={12} aria-hidden="true" /></Link></td>
+                    <td className="cell-actions"><Link href={detailHref} className="button button-secondary button-sm" aria-label={`配置 ${pkg.code}`} prefetch={false}>配置 <ArrowUpRight size={12} aria-hidden="true" /></Link></td>
                   </tr>
                 );
               })}

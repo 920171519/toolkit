@@ -78,6 +78,10 @@ function additiveColumnsSql(table: AdditiveTable) {
 }
 
 export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  name TEXT PRIMARY KEY
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,

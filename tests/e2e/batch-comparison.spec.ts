@@ -97,8 +97,8 @@ test("草稿与历史快照可核对新增和移出，缺失快照与不允许�
        FROM batch_items bi JOIN packages p ON p.id = bi.package_id
        WHERE bi.batch_id = 2 AND p.code = ?`,
     );
-    copyItem.run(terminated, "OTA");
-    copyItem.run(draft, "CFG");
+    copyItem.run(terminated, "1001OTA");
+    copyItem.run(draft, "1002CFG");
 
     const comparison = `/integration/${draft}/compare?project=1`;
     await page.goto(comparison);

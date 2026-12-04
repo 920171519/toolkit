@@ -7,7 +7,6 @@ import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getLedAreaIds, getManagedProjectScope } from "@/lib/access";
 import { PACKAGE_STATUS_META } from "@/lib/constants";
-import { packageIdentity, PACKAGE_CODE_EXAMPLE } from "@/lib/package-identity";
 import { directoryFilters, directoryHref, directoryPage } from "@/lib/settings-directory";
 import { getProjectOptionsWithNodes } from "@/lib/project-queries";
 import { getPackageConfiguration } from "@/lib/package-queries";
@@ -52,7 +51,6 @@ export default async function PackageSettingsDetailPage({
   const areas = isAdmin ? getResponsibilityAreaOptions({ orderBy: "id" }) : [];
   const people = getActivePersonOptions();
   const { package: pkg, usages } = data;
-  const identity = packageIdentity(pkg);
   const usedNodeIds = new Set(usages.flatMap((usage) => usage.nodes.map((node) => node.nodeId)));
   const usageBlockers = getPackageUsageBlockingVersions(pkg.id);
   const usageProjects = usageBlockers.length > 0 ? [] : getProjectOptionsWithNodes();
@@ -66,8 +64,8 @@ export default async function PackageSettingsDetailPage({
   return (
     <div className={styles.detail}>
       <PageHeader
-        title={identity.code}
-        description={<>{identity.name !== identity.code && <>{identity.name} · </>}{pkg.areaName ?? "未归属责任田"} · {pkg.isActive ? "启用" : "停用"}</>}
+        title={pkg.code}
+        description={<>{pkg.name !== pkg.code && <>{pkg.name} · </>}{pkg.areaName ?? "未归属责任田"} · {pkg.isActive ? "启用" : "停用"}</>}
         actions={
           <><Link href={directoryHref("/settings/packages", listParams)} className="button button-secondary" prefetch={false}><ArrowLeft size={14} aria-hidden="true" /> 返回软件包配置</Link>
             <Link href={directoryHref("/settings/packages/import", { ...listParams, package: String(pkg.id) })} className="button button-secondary" prefetch={false}>导入历史版本</Link></>
@@ -82,16 +80,13 @@ export default async function PackageSettingsDetailPage({
             <div className="card-body" style={{ paddingTop: 14 }}>
               <ActionForm className="workspace-edit-form" action={savePackageAction} testId="package-meta-form" hidden={{ ...listParams, id: pkg.id, areaId: isAdmin ? undefined : pkg.areaId }} submitText="保存责任信息">
                 <div className={`form-grid ${styles.formGrid}`}>
-                  <div className="field">
-                    <span className="settings-label-help">
-                      <label className="label" htmlFor="settings-package-code">软件包编码</label>
-                      <InfoTooltip label="软件包编码格式">已有编码可继续使用。新编码须为 5 位数字加 3 位字母。</InfoTooltip>
-                    </span>
-                    <input className="input" id="settings-package-code" name="code" defaultValue={identity.code} placeholder={"例如 " + PACKAGE_CODE_EXAMPLE} required />
-                  </div>
+                  <label className="field">
+                    <span className="label">软件包编码</span>
+                    <input className="input" name="code" defaultValue={pkg.code} required />
+                  </label>
                   <label className="field">
                     <span className="label">软件包名称</span>
-                    <input className="input" name="name" defaultValue={identity.name} required />
+                    <input className="input" name="name" defaultValue={pkg.name} required />
                   </label>
                   <SettingsSelect name="ownerId" label="责任人" dialogSearchPlaceholder="姓名或工号"
                     options={people.map((person) => ({ id: person.id, label: `${person.name} · ${person.employeeId}` }))} defaultValue={pkg.ownerId ?? ""} />
@@ -144,7 +139,7 @@ export default async function PackageSettingsDetailPage({
                     <GuidanceDialog label="保存使用范围" title="保存使用范围"
                       description="以下版本处理完毕后，可以修改项目节点。"
                       items={usageBlockers.map((version) => ({
-                        title: `${identity.code} ${version.version} · ${PACKAGE_STATUS_META[version.status].label}`,
+                        title: `${pkg.code} ${version.version} · ${PACKAGE_STATUS_META[version.status].label}`,
                         href: `/versions/${version.id}`, actionLabel: "查看版本全链路",
                       }))} />
                   </div>
@@ -219,7 +214,7 @@ export default async function PackageSettingsDetailPage({
                       triggerClassName="button button-secondary button-sm" />
                   ))}
                   {isAdmin && (version.status === "TRIAL" || version.status === "FORMAL") && (
-                    <VersionVoidDialog versionId={version.id} code={identity.code} version={version.version}
+                    <VersionVoidDialog versionId={version.id} code={pkg.code} version={version.version}
                       returnFields={{ ...historyParams, voidFrom: "package-settings" }} triggerClassName="button button-outline-danger button-sm" />
                   )}
                 </div></td>

@@ -48,7 +48,7 @@ test("项目软件包编码和风险弹窗操作不被长名称挤出", async ({
   const chineseName = "整车多域协同网关及设备诊断服务软件组件".repeat(5);
   const unbrokenName = "UnifiedVehiclePlatformRealtimeGatewayCompatibilityService".repeat(3);
   try {
-    update.run("1001OTA", chineseName, 1);
+    update.run(chineseName, "1001OTA", 1);
     update.run(unbrokenName, "99005SEC", 5);
     await page.goto("/projects/1#packages");
     const table = page.getByRole("region", { name: "项目软件包表，可横向滚动" });

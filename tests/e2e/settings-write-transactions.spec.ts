@@ -66,6 +66,9 @@ function withConnections(testInfo: TestInfo, run: (first: DatabaseSync, second: 
              (2, '验收成员', 'QA002', 'fixture', 'MEMBER', '2026-11-28');
       INSERT INTO projects (id, name, code, created_at) VALUES (1, '验收项目', 'Q1', '2026-11-28');
       INSERT INTO project_nodes (id, project_id, name) VALUES (1, 1, 'EVT');
+      INSERT INTO areas (id, name, created_at) VALUES (1, '验收责任田', '2026-11-28');
+      INSERT INTO area_leaders (area_id, user_id, created_at)
+      VALUES (1, 1, '2026-11-28'), (1, 2, '2026-11-28');
     `);
     run(first, second);
   } finally {
@@ -117,7 +120,7 @@ test("抽屉保存停用前重新核对并发启用的软件包及新增转测�
   withConnections(testInfo, (first, second) => {
     const drawer = loadCommands(first);
     const configuration = loadCommands(second);
-    const pkg = { code: "93152QAT", name: "停用并发验证", description: "停用前的软件包说明", areaId: null, ownerId: actor.id, trialOverdueDays: 7, isActive: false };
+    const pkg = { code: "93152QAT", name: "停用并发验证", description: "停用前的软件包说明", areaId: 1, ownerId: actor.id, trialOverdueDays: 7, isActive: false };
     const packageId = configuration.savePackage(actor, pkg);
     configuration.savePackageUsages(actor, packageId, [1]);
 
@@ -157,7 +160,7 @@ const packageInput = {
   name: "责任人与账号停用验收",
   code: "93153QAT",
   description: "原始的软件包说明",
-  areaId: null,
+  areaId: 1,
   ownerId: actor.id,
   trialOverdueDays: 7,
   isActive: true,
@@ -173,6 +176,32 @@ function beforeNextWrite(connection: DatabaseSync, operation: () => void) {
     exec(statement);
   };
 }
+
+test("建包时按写入时的责任田归属、主管权限和编码唯一性校验", ({}, testInfo) => {
+  withConnections(testInfo, (first, second) => {
+    const packages = loadCommands(first);
+    const lead: SessionUser = { ...actor, id: 2, role: "MEMBER" };
+    second.exec(`
+      INSERT INTO areas (id, name, created_at) VALUES (2, '其他责任田', '2026-11-28');
+      INSERT INTO area_leaders (area_id, user_id, created_at) VALUES (2, 1, '2026-11-28');
+    `);
+    const input = { ...packageInput, code: "pkg-Gw/01 + 验证", ownerId: lead.id };
+    expect(() => packages.savePackage(actor, { ...input, areaId: null })).toThrow("请选择软件包所属责任田。");
+    expect(() => packages.savePackage(lead, { ...input, areaId: 2, ownerId: actor.id }))
+      .toThrow("只有责任田主管或系统管理员可以在该责任田下新建软件包。");
+    expect(() => packages.savePackage(actor, { ...input, code: "  " })).toThrow("请填写软件包编码。");
+
+    beforeNextWrite(first, () => second.exec("DELETE FROM area_leaders WHERE area_id = 1 AND user_id = 2"));
+    expect(() => packages.savePackage(actor, input)).toThrow("所选责任人不属于该责任田，请重新选择。");
+    expect(second.prepare("SELECT id FROM packages").all()).toEqual([]);
+    expect(second.prepare("SELECT id FROM audit_logs WHERE action = 'CREATE_PACKAGE'").all()).toEqual([]);
+
+    const id = packages.savePackage(actor, { ...input, code: ` ${input.code} `, ownerId: actor.id });
+    expect(second.prepare("SELECT code FROM packages WHERE id = ?").get(id)).toEqual({ code: input.code });
+    expect(() => packages.savePackage(actor, { ...input, code: "PKG-GW/01 + 验证", ownerId: actor.id }))
+      .toThrow("软件包编码已存在。");
+  });
+});
 
 test("历史补录按写入时已经存在的版本号核对大小写", ({}, testInfo) => {
   withConnections(testInfo, (first, second) => {
@@ -261,6 +290,7 @@ test("删除责任田按写入时的软件包归属核对是否允许删除", ({
     const packages = loadCommands(second);
     const areaId = areas.saveArea(actor, { name: "归属验证责任田", description: "" });
     const emptyAreaId = areas.saveArea(actor, { name: "待删除责任田", description: "" });
+    areas.addAreaLeader(actor, areaId, actor.id);
     const missingAreaMessage = "责任田不存在。";
     const blockedMessage = "该责任田下仍有软件包，请先调整软件包归属后再删除。";
     const packageInArea = { ...packageInput, areaId };

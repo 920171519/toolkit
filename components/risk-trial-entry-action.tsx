@@ -6,7 +6,6 @@ import { FormDialog } from "@/components/form-dialog";
 import { Badge } from "@/components/ui";
 import type { ActionState } from "@/lib/action-state";
 import { registerRiskTrial } from "@/lib/actions/risk-trial";
-import { packageIdentity } from "@/lib/package-identity";
 import type { RiskTrialEntry, RiskTrialEntryStage } from "@/lib/trial-eligibility";
 import { workflowHref } from "@/lib/workflow-links";
 import { WorkflowPackageName } from "./workflow-package-name";
@@ -33,7 +32,6 @@ export function renderRiskTrialEntryAction({ entry, packageName, packageCode, ve
       查看待发布试制
     </Link>
   </>;
-  const identity = packageIdentity({ name: packageName, code: packageCode });
   // Keep the stale check inputs in the encrypted action closure and out of form fields.
   const expected = { requestId: entry.requestId, stage: entry.stage, batchId: entry.batchId };
 
@@ -45,11 +43,11 @@ export function renderRiskTrialEntryAction({ entry, packageName, packageCode, ve
     <FormDialog
       label="登记风险原因"
       title="登记风险试制原因"
-      description={`${identity.code} ${version} · ${projectName} · ${stageLabel[entry.stage]}`}
+      description={`${packageCode} ${version} · ${projectName} · ${stageLabel[entry.stage]}`}
       triggerClassName="button button-secondary button-sm"
       cancelLabel="取消"
     >
-      <WorkflowPackageName {...identity} />
+      <WorkflowPackageName code={packageCode} name={packageName} />
       <ActionForm
         action={admitRiskTrialAction}
         hidden={{ returnTo }}

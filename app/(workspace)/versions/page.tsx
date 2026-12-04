@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getReadableVersionIds } from "@/lib/access";
 import { formatDateTime } from "@/lib/format";
-import { packageIdentity } from "@/lib/package-identity";
 import { requireWorkflowProject } from "@/lib/project-scope";
 import { readTraceListState, traceColumnFields, traceHref, traceListParams, withTraceTab } from "@/lib/version-trace-list";
 import { workflowHref } from "@/lib/workflow-links";
@@ -93,7 +92,7 @@ export default async function VersionsPage({ searchParams }: {
             <tbody>
               {rows.map((row) => {
                 const href = traceHref(withTraceTab(state, row.id), project?.id, row.id);
-                const { code } = packageIdentity({ name: row.packageName, code: row.packageCode });
+                const { packageCode: code } = row;
                 return (
                   <tr key={row.id}>
                     <td><strong className="mono">{code}</strong></td>

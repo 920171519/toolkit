@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { parseBindingBarcodeText } from "./binding-barcode-results";
 import { prepareBindingBarcodeWriter } from "./binding-barcode-writer";
+import { migratePackageIdentity } from "./package-identity-migration";
 import { getDatabasePath, shouldSeedDemoData } from "./runtime-config";
 import { ADDITIVE_COLUMNS, SCHEMA_SQL, type AdditiveTable } from "./schema";
 import { seedDatabase } from "./seed";
@@ -84,6 +85,7 @@ function migrateSchema(database: DatabaseSync) {
   addMissingColumns(database, "version_transfer_requests");
   addMissingColumns(database, "batch_items");
   addMissingColumns(database, "packages");
+  migratePackageIdentity(database);
   const versionColumns = addMissingColumns(database, "package_versions");
   const requirementColumns = addMissingColumns(database, "binding_requirements");
   database.exec("UPDATE package_versions SET build_url = archive_url WHERE build_url IS NULL");

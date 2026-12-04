@@ -3,7 +3,6 @@ import "server-only";
 import { canReadBatchEvidence } from "./access";
 import type { BatchStatus } from "./domain-values";
 import { all, one } from "./db";
-import { packageIdentity } from "./package-identity";
 import type { SessionUser } from "./types";
 
 export type BatchComparisonCandidate = {
@@ -73,11 +72,10 @@ function compareSnapshots(base: BatchSnapshotItem[], current: BatchSnapshotItem[
     else if (!after) change = "removed";
     else if (before.versionId !== after.versionId) change = "changed";
 
-    const identity = packageIdentity({ code: packageCode, name: packageName });
     rows.push({
       packageId,
-      packageCode: identity.code,
-      packageName: identity.name,
+      packageCode,
+      packageName,
       baseVersion: before?.version ?? null,
       currentVersion: after?.version ?? null,
       change,

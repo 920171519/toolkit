@@ -40,9 +40,9 @@ test("软件包配置正确显示旧编码及名称，保留旧编码并校验�
   const code = form.getByRole("textbox", { name: "软件包编码" });
   await expect(code).toHaveValue("1001OTA");
   await expect(form.getByRole("textbox", { name: "软件包名称" })).toHaveValue("OTA");
-  await code.fill("1234BAD");
+  await code.fill("1002cfg");
   await form.getByRole("button", { name: "保存责任信息" }).click();
-  await expect(form.getByRole("alert")).toContainText("需要 5 位数字加 3 位字母");
+  await expect(form.getByRole("alert")).toContainText("软件包编码已存在");
 
   await code.fill("1001OTA");
   await form.getByRole("button", { name: "保存责任信息" }).click();

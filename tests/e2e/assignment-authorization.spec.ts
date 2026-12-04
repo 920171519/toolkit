@@ -154,7 +154,7 @@ test("项目活动、节点绑定和转正核对按项目分工展示批次证�
   await login(page, "MGR001");
   const db = openE2eDatabase();
   db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-  const packageId = (db.prepare("SELECT id FROM packages WHERE name = '1004NET'").get() as { id: number }).id;
+  const packageId = (db.prepare("SELECT id FROM packages WHERE code = '1004NET'").get() as { id: number }).id;
   const projectId = (db.prepare("SELECT id FROM projects WHERE code = 'N1'").get() as { id: number }).id;
   const versions: number[] = [];
   const batches: number[] = [];

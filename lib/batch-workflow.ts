@@ -7,7 +7,6 @@ import type { BatchConclusion } from "./domain-values";
 import { all, db, one, run, transaction } from "./db";
 import { assert } from "./domain-error";
 import { integrationAttributionRules, integrationConclusionImpact, PARALLEL_RISK_TRIAL_ITEM_SQL } from "./integration-conclusion";
-import { packageIdentity } from "./package-identity";
 import { discardReportFile, reportArchivePath, resolveReportPath, writeReportFile } from "./report-storage";
 import { readTestReport } from "./test-report-validation";
 import { recordBatchRequestIntegration, refreshVersionAggregate } from "./transfer-request-writes";
@@ -39,11 +38,11 @@ export function createBatchDraft(actor: SessionUser, input: CreateBatchInput) {
   assertProjectManager(actor, input.projectId);
   const code = input.code.trim().toUpperCase();
   assert(/^B\d{3,}$/.test(code), "批次号格式应为 B 加至少 3 位数字，例如 B121。");
-  const projectPackages = all<{ packageId: number; packageName: string; packageCode: string }>(
-    `SELECT DISTINCT p.id AS packageId, p.name AS packageName, p.code AS packageCode
+  const projectPackages = all<{ packageId: number; packageCode: string }>(
+    `SELECT DISTINCT p.id AS packageId, p.code AS packageCode
      FROM package_usages u JOIN packages p ON p.id = u.package_id
      WHERE u.project_id = ? AND p.is_active = 1
-     ORDER BY p.name`,
+     ORDER BY p.code COLLATE NOCASE, p.id`,
     input.projectId,
   );
   assert(projectPackages.length > 0, "该项目尚未关联任何启用中的软件包，无法组织转测。");
@@ -71,7 +70,7 @@ export function createBatchDraft(actor: SessionUser, input: CreateBatchInput) {
     assert(!existingCode, `批次号 ${code} 已存在，请更换批次号。`);
     const previousByPackage = getPreviousBatchVersions(db, input.projectId, selectedPackages.map(({ packageId }) => packageId));
     const items = selectedPackages.map((pkg) => {
-      const packageCode = packageIdentity({ name: pkg.packageName, code: pkg.packageCode }).code;
+      const { packageCode } = pkg;
       const selection = selectedByPackage.get(pkg.packageId);
       assert(selection, `请选择 ${packageCode} 的转测版本。`);
       const selected = one<{

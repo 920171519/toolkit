@@ -9,7 +9,6 @@ import {
 import type { TrialDetail, TrialDetailReader } from "./binding-queries";
 import { all, one } from "./db";
 import { getPageWindow } from "./list-pagination";
-import { packageCodeSql } from "./package-identity";
 import { LATEST_TRANSFER_BATCH_JOIN_SQL, LINKED_TRANSFER_BATCH_COLUMNS_SQL, type LinkedBatchEvidence } from "./transfer-requests";
 import { TRIAL_RELEASE_OVERDUE_SQL } from "./trial-readiness";
 import { STANDALONE_VERSION_HISTORY_IN_PROJECT_SQL } from "./version-scope";
@@ -209,7 +208,7 @@ const traceVersionFields = `SELECT pv.id, p.id AS packageId, p.name AS packageNa
 const traceVersionsFrom = "FROM package_versions pv JOIN packages p ON p.id = pv.package_id";
 const traceSubmittedDate = "date(pv.submitted_at, '+8 hours')";
 const traceSortSql = {
-  package: `${packageCodeSql("p.name", "p.code")} COLLATE NOCASE`,
+  package: "p.code COLLATE NOCASE",
   version: "pv.version COLLATE NOCASE",
   status: `CASE pv.status
     WHEN 'PENDING_TRANSFER' THEN 1 WHEN 'IN_TEST' THEN 2 WHEN 'PENDING_TRIAL' THEN 3

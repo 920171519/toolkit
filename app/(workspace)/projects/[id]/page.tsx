@@ -8,7 +8,6 @@ import { canAccessProjectPage, canManageProjectWorkflowForProject, getBatchEvide
 import { CONCLUSION_META, PACKAGE_STATUS_META, PROJECT_STATUS_META, TRANSFER_REQUEST_STATUS_META } from "@/lib/constants";
 import { type PackageStatus } from "@/lib/domain-values";
 import { formatDateTime } from "@/lib/format";
-import { packageIdentity } from "@/lib/package-identity";
 import identityStyles from "@/components/package-identity.module.css";
 import { getProjectCatalogEntries } from "@/lib/project-queries";
 import { PROJECT_STAGE_META } from "@/lib/project-stage";
@@ -188,7 +187,7 @@ export default async function ProjectOverviewPage({
               {projectVersions.map((version) => {
                 const status = projectVersionStatus(version.status);
                 const batch = getReadableLinkedBatchEvidence(user, version, batchScope);
-                const { code } = packageIdentity({ code: version.packageCode, name: version.packageName });
+                const { packageCode: code } = version;
                 return (
                   <li key={version.requestId} className={styles.activityItem}>
                     <div className={styles.activityMain}>
@@ -230,7 +229,7 @@ export default async function ProjectOverviewPage({
               <tbody>
                 {packageRows.map((pkg) => {
                   const localUsage = pkg.usages.find((usage) => usage.projectId === projectId);
-                  const { code, name } = packageIdentity(pkg);
+                  const { code, name } = pkg;
                   return (
                     <tr key={pkg.id}>
                       <th scope="row">

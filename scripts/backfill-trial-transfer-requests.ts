@@ -1,6 +1,7 @@
 import { realpathSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { hasPackageIdentityMigration } from "../lib/package-identity-migration";
 import { closeDatabaseAfterError, withImmediateTransaction } from "../lib/sqlite-lifecycle";
 import { backfillTrialTransferRequests } from "../lib/transfer-request-writes";
 import { findMissingTrialTransferRequests } from "../lib/transfer-requests";
@@ -35,9 +36,13 @@ function main() {
   try {
     database.exec("PRAGMA busy_timeout = 5000");
     console.log(`数据库：${filename}`);
+    // Read the migration marker in the same snapshot as the report, even for old files.
+    const scope = () => ({ legacyPackageIdentity: !hasPackageIdentityMigration(database) });
+    if (!apply) database.exec("BEGIN");
     const requests = apply
-      ? withImmediateTransaction(database, () => backfillTrialTransferRequests(database, null))
-      : findMissingTrialTransferRequests(database);
+      ? withImmediateTransaction(database, () => backfillTrialTransferRequests(database, null, scope()))
+      : findMissingTrialTransferRequests(database, scope());
+    if (!apply) database.exec("COMMIT");
     if (requests.length) {
       console.table(requests.map((request) => ({
         软件包编码: request.packageCode,

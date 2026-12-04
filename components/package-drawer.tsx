@@ -10,7 +10,6 @@ import { formatDateTime } from "@/lib/format";
 import { getPageWindow } from "@/lib/list-pagination";
 import { LocalPagination } from "@/components/local-pagination";
 import { includesSearchWords, normalizeSearchText, searchWords } from "@/lib/search-text";
-import { packageIdentity } from "@/lib/package-identity";
 import { updatePackageResponsibilityAction, type PackageResponsibilityState } from "@/lib/actions/package-settings";
 import { workflowHref } from "@/lib/workflow-links";
 import { Avatar, Badge, EmptyState, ExternalLink, StatusPill } from "@/components/ui";
@@ -238,12 +237,11 @@ export function PackageDrawer({ packageId, projectId, hasProjectWorkflowScope = 
   }
 
   const pkg = detail?.package;
-  const identity = pkg && packageIdentity(pkg);
   const titleId = `${id}-package-code`;
   const currentTabId = `${id}-tab-${panel}`;
 
   return (
-    <dialog {...dialog} open className="package-drawer workspace-package-drawer" aria-label="软件包详情" aria-describedby={identity ? titleId : undefined} data-testid="package-drawer"
+    <dialog {...dialog} open className="package-drawer workspace-package-drawer" aria-label="软件包详情" aria-describedby={pkg ? titleId : undefined} data-testid="package-drawer"
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -252,7 +250,7 @@ export function PackageDrawer({ packageId, projectId, hasProjectWorkflowScope = 
       }}>
       <header className={styles.header}>
         <div>
-          <h2 id={titleId} className={identity ? "mono" : undefined}>{identity?.code ?? "软件包详情"}</h2>
+          <h2 id={titleId} className={pkg ? "mono" : undefined}>{pkg?.code ?? "软件包详情"}</h2>
           {pkg && <p className="small muted">{pkg.areaName || "未归属责任田"}{!pkg.isActive && " · 已停用"}</p>}
         </div>
         <button type="button" className="drawer-close" onClick={onClose} aria-label="关闭详情" disabled={pending}><X size={18} aria-hidden="true" /></button>
@@ -267,9 +265,9 @@ export function PackageDrawer({ packageId, projectId, hasProjectWorkflowScope = 
       </div>}
 
       <div ref={body} className={styles.body}>
-        {identity && <dl className={styles.packageName}>
+        {pkg && <dl className={styles.packageName}>
           <dt>软件包名称</dt>
-          <dd>{identity.name}</dd>
+          <dd>{pkg.name}</dd>
         </dl>}
         {loadError && <div className="form-error" role="alert"><span>{loadError}</span><button type="button" className="button button-secondary button-sm" onClick={() => void loadDetail()}>重试</button></div>}
         {!detail && !loadError && <div className="drawer-loading" role="status"><LoaderCircle size={20} className="animate-spin" aria-hidden="true" />正在加载软件包详情…</div>}

@@ -21,7 +21,7 @@ test("草稿标题和配套修订号来自同一次读取，拒绝覆盖并发�
     const selection = db.prepare(
       "SELECT p.id AS packageId, v.id AS packageVersionId FROM version_transfer_requests r " +
       "JOIN package_versions v ON v.id = r.package_version_id JOIN packages p ON p.id = v.package_id " +
-      "WHERE r.project_id = 1 AND r.status = 'PENDING' AND p.name = '1005SEC'"
+      "WHERE r.project_id = 1 AND r.status = 'PENDING' AND p.code = '1005SEC'"
     ).get();
     assert(selection);
 

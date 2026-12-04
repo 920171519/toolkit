@@ -1,12 +1,10 @@
 import "server-only";
 
 import { all } from "./db";
-import { packageIdentity } from "./package-identity";
 import { EFFECTIVE_INTEGRATION_STATUS_SQL } from "./transfer-requests";
 
 type DraftItem = {
-  name: string;
-  code: string;
+  packageCode: string;
   version: string;
   transferRequestId: number | null;
   requestStatus: string | null;
@@ -20,7 +18,7 @@ type DraftBlocker = { message: string; batchId?: number };
 
 export function getBatchSendCheck(batchId: number) {
   const items = all<DraftItem>(
-    `SELECT p.name, p.code, bi.version, bi.transfer_request_id AS transferRequestId,
+    `SELECT p.code AS packageCode, bi.version, bi.transfer_request_id AS transferRequestId,
             ${EFFECTIVE_INTEGRATION_STATUS_SQL} AS requestStatus,
             bi.package_version_id AS versionId, pv.status AS versionStatus,
             conflict.id AS conflictingBatchId, conflict.code AS conflictingBatchCode
@@ -34,7 +32,7 @@ export function getBatchSendCheck(batchId: number) {
      WHERE bi.batch_id = ?
      ORDER BY bi.id`,
     batchId,
-  ).map((item) => ({ ...item, packageCode: packageIdentity(item).code }));
+  );
   const changes = items.filter(
     (item): item is typeof item & { transferRequestId: number } => item.transferRequestId !== null,
   );

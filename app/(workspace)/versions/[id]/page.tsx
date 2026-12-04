@@ -22,7 +22,6 @@ import { createTrialDetailReader } from "@/lib/binding-queries";
 import { getTraceVersionTabs, getVersionTrace } from "@/lib/version-trace-queries";
 import { canVoidPackageVersion } from "@/lib/version-void";
 import { formatDateTime } from "@/lib/format";
-import { packageIdentity } from "@/lib/package-identity";
 import { releaseFlowUrl } from "@/lib/release-flow";
 import { BAD_CONCLUSION_LABEL, BATCH_STATUS_META, BINDING_FLOW_STATUS_META, CONCLUSION_META, TRANSFER_REQUEST_STATUS_META } from "@/lib/constants";
 import { Badge, ExternalLink, FlashMessage, PageHeader, ProgressBar, StatusPill } from "@/components/ui";
@@ -61,7 +60,6 @@ export default async function VersionTracePage({
   const trace = getVersionTrace(trialDetails, versionId, projectId, readableIds);
   if (!trace) notFound();
   const { version, requests, batches, details } = trace;
-  const identity = packageIdentity({ name: version.packageName, code: version.packageCode });
   const tabs = getTraceVersionTabs(requested.tabs, projectId, readableIds);
   const state = { ...requested, tabs: tabs.map((tab) => tab.id) };
   const detailByRequest = new Map(details.map((detail) => [detail.request.id, detail]));
@@ -88,9 +86,9 @@ export default async function VersionTracePage({
   return (
     <>
       <PageHeader
-        title={`${identity.code} ${version.version}`}
+        title={`${version.packageCode} ${version.version}`}
         description={<>
-          {identity.name !== identity.code && <>{identity.name}<br /></>}
+          {version.packageName !== version.packageCode && <>{version.packageName}<br /></>}
           {project && `${project.name} · `}提交人 {version.submittedByName ?? "系统"} · {formatDateTime(version.submittedAt)}
         </>}
         actions={<>
@@ -100,7 +98,7 @@ export default async function VersionTracePage({
             : releaseGuidance.href && <Link href={releaseGuidance.href} prefetch={false} className="button button-primary">{actionLabel}</Link>)}
           <Link href={workflowHref("/packages", projectId, { open: version.packageId })} prefetch={false} className="button button-secondary">查看软件包</Link>
           {project && <Link href={workflowHref(`/versions/${versionId}`, undefined, { returnTo: state.returnTo })} prefetch={false} className="button button-secondary">查看跨项目版本证据</Link>}
-          {canVoid && <VersionVoidDialog versionId={versionId} code={identity.code} version={version.version}
+          {canVoid && <VersionVoidDialog versionId={versionId} code={version.packageCode} version={version.version}
             returnFields={{ ...traceListParams(state), scopeProjectId: projectId, from: fromFormal ? "formal" : undefined }} />}
         </>}
       />

@@ -5,7 +5,6 @@ import { requireUser } from "@/lib/auth";
 import { BINDING_FLOW_STATUS_META, PACKAGE_STATUS_META, ROLE_META } from "@/lib/constants";
 import { type PackageStatus } from "@/lib/domain-values";
 import { formatDateTime, formatRelative } from "@/lib/format";
-import { packageIdentity } from "@/lib/package-identity";
 import { hasTransferPackageOptions } from "@/lib/package-queries";
 import { readFlash } from "@/lib/flash";
 import { getTransferEntryGuidance } from "@/lib/transfer-guidance";
@@ -127,7 +126,7 @@ export default async function DashboardPage({ searchParams }: {
               <ul className={styles.entries}>
                 {myVersions.map((version) => {
                   const meta = PACKAGE_STATUS_META[version.status as PackageStatus];
-                  const { code } = packageIdentity({ name: version.packageName, code: version.packageCode });
+                  const { packageCode: code } = version;
                   return (
                     <li key={version.id}>
                       <Link className={styles.entry} href={`/versions/${version.id}`} prefetch={false}>
@@ -153,7 +152,7 @@ export default async function DashboardPage({ searchParams }: {
               <ul className={styles.entries}>
                 {myBindingFlows.map((flow) => {
                   const meta = BINDING_FLOW_STATUS_META[flow.status as keyof typeof BINDING_FLOW_STATUS_META];
-                  const { code } = packageIdentity({ name: flow.packageName, code: flow.packageCode });
+                  const { packageCode: code } = flow;
                   return (
                     <li key={flow.id}>
                       <Link className={styles.entry} href={`/trial/${flow.requestId}#binding-flow-${flow.id}`} prefetch={false}>

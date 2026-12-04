@@ -5,12 +5,16 @@ import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "@playwright/test";
 import { closeDatabaseAfterError, withImmediateTransaction } from "../../lib/sqlite-lifecycle";
 
-function startTestDatabase(databasePath: string, seed = false) {
-  const startup = spawnSync(process.execPath, ["--import", "tsx", "scripts/seed-db.ts"], {
+function runDatabaseStartup(databasePath: string, seed = false) {
+  return spawnSync(process.execPath, ["--import", "tsx", "scripts/seed-db.ts"], {
     env: { ...process.env, DATABASE_PATH: databasePath, TOOLKIT_SKIP_SEED: seed ? "0" : "1" },
     encoding: "utf8",
     timeout: 15_000,
   });
+}
+
+function startTestDatabase(databasePath: string, seed = false) {
+  const startup = runDatabaseStartup(databasePath, seed);
   expect(startup.error).toBeUndefined();
   expect(startup.status, startup.stderr).toBe(0);
 }
@@ -102,6 +106,87 @@ test("旧库缺少软件经理列时首次启动补齐索引并保留项目", ({
       expect(migrated.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
     } finally {
       migrated.close();
+    }
+  }
+});
+
+test("旧库一次性归正软件包编码和名称，保留版本与批次引用", ({}, testInfo) => {
+  const target = testInfo.outputPath("legacy-package-identity.db");
+  startTestDatabase(target, true);
+  const readPackages = (db: DatabaseSync) => db.prepare("SELECT id, name, code FROM packages ORDER BY id").all();
+  const readReferences = (db: DatabaseSync) => ({
+    versions: db.prepare("SELECT id, package_id FROM package_versions ORDER BY id").all(),
+    batchItems: db.prepare("SELECT id, package_id, package_version_id FROM batch_items ORDER BY id").all(),
+  });
+  const legacy = new DatabaseSync(target);
+  const packages = readPackages(legacy);
+  const references = readReferences(legacy);
+  try {
+    expect(packages[0]).toEqual({ id: 1, name: "OTA", code: "1001OTA" });
+    expect(references.versions.length).toBeGreaterThan(0);
+    expect(references.batchItems.length).toBeGreaterThan(0);
+    legacy.exec(`
+      DROP TABLE schema_migrations;
+      UPDATE packages SET name = code, code = name WHERE id = 1;
+      INSERT INTO packages (id, name, code, created_at) VALUES (9, '05025VEQ', '1825加载包', '2026-01-01');
+      PRAGMA user_version = 41;
+    `);
+  } finally {
+    legacy.close();
+  }
+
+  startTestDatabase(target);
+  const migrated = new DatabaseSync(target);
+  try {
+    expect(readPackages(migrated)).toEqual([...packages, { id: 9, name: "1825加载包", code: "05025VEQ" }]);
+    expect(readReferences(migrated)).toEqual(references);
+    expect(migrated.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+    expect(migrated.prepare("PRAGMA user_version").get()).toEqual({ user_version: 41 });
+    migrated.exec("INSERT INTO packages (id, name, code, created_at) VALUES (10, '90210XYZ', '网关 v2', '2026-12-04')");
+  } finally {
+    migrated.close();
+  }
+
+  startTestDatabase(target);
+  const restarted = new DatabaseSync(target, { readOnly: true });
+  try {
+    expect(restarted.prepare("SELECT name, code FROM packages WHERE id = 10").get()).toEqual({ name: "90210XYZ", code: "网关 v2" });
+    expect(readReferences(restarted)).toEqual(references);
+  } finally {
+    restarted.close();
+  }
+});
+
+test("旧库软件包编码迁移遇到重复时保留全部旧记录并报告冲突 ID", ({}, testInfo) => {
+  for (const [name, code] of [["已归正的包", "1001ota"], ["1001ota", "另一个旧名"]]) {
+    const target = testInfo.outputPath(`legacy-conflict-${code}.db`);
+    startTestDatabase(target);
+    const legacy = new DatabaseSync(target);
+    try {
+      legacy.exec("DROP TABLE schema_migrations");
+      const insert = legacy.prepare("INSERT INTO packages (id, name, code, created_at) VALUES (?, ?, ?, '2026-01-01')");
+      insert.run(1, "1002CFG", "其它旧名");
+      insert.run(2, "1001OTA", "旧名");
+      insert.run(3, name, code);
+    } finally {
+      legacy.close();
+    }
+
+    const startup = runDatabaseStartup(target);
+    expect(startup.error).toBeUndefined();
+    expect(startup.status).not.toBe(0);
+    expect(startup.stderr).toMatch(/软件包编码迁移冲突：软件包 ID (2 与 3|3 与 2) 使用相同编码 1001ota/i);
+
+    const unchanged = new DatabaseSync(target, { readOnly: true });
+    try {
+      expect(unchanged.prepare("SELECT id, name, code FROM packages ORDER BY id").all()).toEqual([
+        { id: 1, name: "1002CFG", code: "其它旧名" },
+        { id: 2, name: "1001OTA", code: "旧名" },
+        { id: 3, name, code },
+      ]);
+      expect(unchanged.prepare("SELECT name FROM sqlite_schema WHERE name = 'schema_migrations'").get()).toBeUndefined();
+    } finally {
+      unchanged.close();
     }
   }
 });

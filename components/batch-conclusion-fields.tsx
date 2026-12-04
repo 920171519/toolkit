@@ -4,7 +4,6 @@ import { useState } from "react";
 import { ATTRIBUTION_META, CONCLUSION_META } from "@/lib/constants";
 import { type BatchConclusion } from "@/lib/domain-values";
 import { integrationAttributionRules, integrationConclusionImpact, isBatchConclusion } from "@/lib/integration-conclusion";
-import { packageIdentity } from "@/lib/package-identity";
 import { readTestReport, testReportAccept, testReportHint } from "@/lib/test-report-validation";
 import styles from "./workflow-queue.module.css";
 
@@ -52,7 +51,7 @@ export function BatchConclusionFields({ items }: { items: TestedVersion[] }) {
           <legend className="label">受影响的软件包版本 · 至少选择一项</legend>
           <p className="risk-callout">提交后，选中的风险试制版本会被作废，相关绑定电子流需要撤销。</p>
           {items.map((item, index) => {
-            const { code, name } = packageIdentity({ name: item.packageName, code: item.packageCode });
+            const { packageCode: code, packageName: name } = item;
             return (
               <label key={item.versionId} className={styles.affectedVersion}>
                 <input type="checkbox" name="affectedVersionId" value={item.versionId} checked={affected.has(item.versionId)}

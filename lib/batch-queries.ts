@@ -6,7 +6,6 @@ import { all, db, one } from "./db";
 import { PARALLEL_RISK_TRIAL_ITEM_SQL } from "./integration-conclusion";
 import type { readIntegrationHistory } from "./integration-history";
 import { getPageWindow } from "./list-pagination";
-import { packageCodeSql } from "./package-identity";
 import { EFFECTIVE_INTEGRATION_STATUS_SQL, getPreviousBatchVersions } from "./transfer-requests";
 import type { SessionUser } from "./types";
 import { storedTestReportHref } from "./workflow-links";
@@ -45,7 +44,7 @@ export function getBatchCandidatesForProject(projectId: number, editingBatchId =
      JOIN package_usages usage ON usage.package_id = p.id
      LEFT JOIN users u ON u.id = p.owner_id
      WHERE usage.project_id = ? AND p.is_active = 1
-     ORDER BY ${packageCodeSql("p.name", "p.code")} COLLATE NOCASE, p.id`,
+     ORDER BY p.code COLLATE NOCASE, p.id`,
     projectId,
   );
   if (packages.length === 0) return [];
@@ -380,7 +379,7 @@ export function getReadableTestReport(user: SessionUser, reportId: number) {
 const batchItemsJoin = `batch_items bi
      JOIN packages p ON p.id = bi.package_id
      JOIN package_versions pv ON pv.id = bi.package_version_id`;
-const batchItemsOrder = `ORDER BY bi.is_changed DESC, ${packageCodeSql("p.name", "p.code")} COLLATE NOCASE, p.id`;
+const batchItemsOrder = `ORDER BY bi.is_changed DESC, p.code COLLATE NOCASE, p.id`;
 
 function canReadBatchDetails(user: SessionUser, batchId: number): boolean {
   const readableBatchIds = getReadableBatchEvidenceIds(user, [batchId]);

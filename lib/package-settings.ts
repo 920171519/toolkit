@@ -1,11 +1,11 @@
 import "server-only";
 
 import { canEditPackageResponsibility, canManagePackageArea } from "./access";
+import { hasAreaMembership } from "./area-memberships";
 import { hasActiveAssignmentAccount } from "./assignment-accounts";
 import { createAuditLogWriter } from "./audit-log";
 import { all, db, one, run, transaction } from "./db";
 import { assert } from "./domain-error";
-import { isStandardPackageCode, packageIdentity } from "./package-identity";
 import { isAdmin } from "./permissions";
 import {
   getLegacyVersionForCorrection,
@@ -45,7 +45,7 @@ export type SavePackageInput = {
 export function savePackage(actor: SessionUser, input: SavePackageInput): number {
   return transaction(() => {
     const existingPackage = input.id
-      ? one<{ id: number; area_id: number | null; name: string; code: string }>("SELECT id, area_id, name, code FROM packages WHERE id = ?", input.id)
+      ? one<{ id: number; area_id: number | null }>("SELECT id, area_id FROM packages WHERE id = ?", input.id)
       : null;
     if (input.id) {
       assert(existingPackage, "软件包不存在。", "NOT_FOUND");
@@ -60,6 +60,7 @@ export function savePackage(actor: SessionUser, input: SavePackageInput): number
         "FORBIDDEN",
       );
     } else {
+      assert(input.areaId, "请选择软件包所属责任田。");
       assert(
         canManagePackageArea(actor, input.areaId),
         "只有责任田主管或系统管理员可以在该责任田下新建软件包。",
@@ -67,13 +68,9 @@ export function savePackage(actor: SessionUser, input: SavePackageInput): number
       );
     }
     const name = input.name.trim();
-    const code = input.code.trim().toUpperCase();
-    const current = existingPackage ? packageIdentity(existingPackage) : null;
-    const unchangedCode = current?.code.toUpperCase() === code;
+    const code = input.code.trim();
     assert(name.length >= 2, "软件包名称至少需要 2 个字符。");
-    assert(unchangedCode || isStandardPackageCode(code), "软件包编码需要 5 位数字加 3 位字母，例如 10001OTA。");
-    const identityChanged = current?.name !== name || !unchangedCode;
-    const identity = existingPackage && !identityChanged ? existingPackage : { name, code };
+    assert(code.length > 0, "请填写软件包编码。");
     const ownerId = input.ownerId;
     assert(ownerId, "请为软件包指定责任人。");
     assert(
@@ -84,23 +81,21 @@ export function savePackage(actor: SessionUser, input: SavePackageInput): number
     if (input.areaId) {
       const area = one<{ id: number }>("SELECT id FROM areas WHERE id = ?", input.areaId);
       assert(area, "责任田不存在。");
+      if (!input.id) {
+        assert(hasAreaMembership(ownerId, input.areaId), "所选责任人不属于该责任田，请重新选择。");
+      }
     }
     if (input.id && !input.isActive) {
       assertPackageCanDeactivate(input.id, Boolean);
     }
-    if (identityChanged) {
-      const matches = all<{ name: string; code: string }>(
-        "SELECT name, code FROM packages WHERE id != ? AND (UPPER(code) = ? OR UPPER(name) = ?)",
-        input.id ?? -1, code, code,
-      );
-      assert(!matches.some((pkg) => packageIdentity(pkg).code.toUpperCase() === code), "软件包编码已存在。");
-    }
+    const duplicate = one<{ id: number }>("SELECT id FROM packages WHERE code = ? AND id != ?", code, input.id ?? -1);
+    assert(!duplicate, "软件包编码已存在。");
     let packageId = existingPackage?.id ?? 0;
     if (packageId) {
       run(
         "UPDATE packages SET name = ?, code = ?, description = ?, area_id = ?, owner_id = ?, is_active = ?, trial_overdue_days = ? WHERE id = ?",
-        identity.name,
-        identity.code,
+        name,
+        code,
         input.description.trim(),
         input.areaId,
         ownerId,
@@ -112,8 +107,8 @@ export function savePackage(actor: SessionUser, input: SavePackageInput): number
       const result = run(
         `INSERT INTO packages (name, code, description, area_id, owner_id, is_active, trial_overdue_days, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        identity.name,
-        identity.code,
+        name,
+        code,
         input.description.trim(),
         input.areaId,
         ownerId,

@@ -11,7 +11,6 @@ import { canManageProjectWorkflowForProject, getManagedProjectScope } from "@/li
 import { requireUser } from "@/lib/auth";
 import { CONCLUSION_META } from "@/lib/constants";
 import { type BatchConclusion } from "@/lib/domain-values";
-import { packageIdentity } from "@/lib/package-identity";
 import { requireWorkflowProject } from "@/lib/project-scope";
 import { createTrialReleaseGuidanceReader } from "@/lib/release-guidance";
 import { getWorkflowListState } from "@/lib/workflow-list";
@@ -72,19 +71,18 @@ export default async function TrialReadyDetailPage({
   const risk = row.riskProjectCount > 0;
   const { batch } = row;
   const conclusion = batch?.batchConclusion ? CONCLUSION_META[batch.batchConclusion as BatchConclusion] : null;
-  const identity = packageIdentity({ name: row.packageName, code: row.packageCode });
   const records = getTrialReadyDisplayVersions(user, managerScope, { versionId: row.versionId });
 
   return (
     <>
       <PageHeader
-        title={`${identity.code} ${row.version}`}
-        description={identity.name !== identity.code ? `${identity.name} · ${row.projectName}` : row.projectName}
+        title={`${row.packageCode} ${row.version}`}
+        description={row.packageName !== row.packageCode ? `${row.packageName} · ${row.projectName}` : row.projectName}
         actions={<>
           {back}
           <TrialReleaseAction managerIds={managerScope} row={row} records={records} projectId={projectId} query={queue}
             triggerClassName="button button-primary" />
-          <VersionVoidDialog versionId={row.versionId} code={identity.code} version={row.version}
+          <VersionVoidDialog versionId={row.versionId} code={row.packageCode} version={row.version}
             returnFields={{ ...queue, requestId, scopeProjectId: projectId, eligibility: trialReleaseStateKey(row), voidFrom: "trial-queue" }} />
         </>}
       />

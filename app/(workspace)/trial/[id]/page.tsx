@@ -7,7 +7,6 @@ import { BINDING_BARCODE_FAILURE_REASON_LIMIT, bindingBarcodeProgress, isActiveB
 import { bindingFlowApprovalBlocker, canSubmitBindingFlow } from "@/lib/permissions";
 import { bindingReleaseAvailability, bindingRequirementAvailability } from "@/lib/binding-availability";
 import { canAccessProjectPage, canConfirmBindingNodeForProject, canManageProjectWorkflowForProject, getReadableLinkedBatchEvidence } from "@/lib/access";
-import { packageIdentity } from "@/lib/package-identity";
 import { requireWorkflowProject } from "@/lib/project-scope";
 import { workflowHref } from "@/lib/workflow-links";
 import { trialQueueParams } from "@/lib/trial-queue";
@@ -77,7 +76,6 @@ export default async function TrialDetailPage({
   const waived = requirements.filter((requirement) => requirement.waivedAt !== null).length;
   const pendingDecision = canEditFlows && request.status === "TRIAL" && request.bindingMode === "PENDING" && requirements.length > 0;
   const riskRelease = request.releaseMode === "RISK" || !request.batchId;
-  const identity = packageIdentity({ name: request.packageName, code: request.packageCode });
   const formalGuidance = canEditFlows ? getFormalReleaseGuidance(trialDetails, request.versionId, {
     projectId: request.projectId, returnTo: listState.returnTo, bindingListState: listState,
   }) : null;
@@ -95,9 +93,9 @@ export default async function TrialDetailPage({
     <>
       <TrialBindingFocus detail />
       <PageHeader
-        title={`${identity.code} ${request.version} · 绑定验证`}
+        title={`${request.packageCode} ${request.version} · 绑定验证`}
         description={<>
-          {identity.name !== identity.code && `${identity.name} · `}
+          {request.packageName !== request.packageCode && `${request.packageName} · `}
           {request.projectName} · {releaseFlowUrl(request.trialFormNo)
             ? <ReleaseFlowEvidence value={request.trialFormNo} label="查看试制电子流" />
             : <>试制电子流 {request.trialFormNo ?? "—"}</>} · 发布于 {formatDateTime(request.trialReleasedAt)}
@@ -105,7 +103,7 @@ export default async function TrialDetailPage({
         actions={<>
           <Link href={workflowHref("/trial", scopeProjectId, listState) + "#binding-queue"} prefetch={false} className="button button-secondary"><ArrowLeft size={14} />返回节点绑定</Link>
           <Link href={workflowHref(`/versions/${request.versionId}`, scopeProjectId, { returnTo: listState.returnTo })} prefetch={false} className="button button-secondary">版本全链路</Link>
-          {manager && canEditFlows && <VersionVoidDialog versionId={request.versionId} code={identity.code} version={request.version}
+          {manager && canEditFlows && <VersionVoidDialog versionId={request.versionId} code={request.packageCode} version={request.version}
             buttonLabel="作废试制版本" returnFields={{ ...actionFields, voidFrom: "trial" }}
             description="该版本将在所有关联项目中失效。待审批或已通过的绑定电子流提交人会收到撤销提醒。批次、报告和电子流记录会保留。" />}
           <Badge tone={transferStatusMeta.tone} dot>{transferStatusMeta.label}</Badge>

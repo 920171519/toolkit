@@ -6,7 +6,6 @@ import { STANDALONE_IMPORTED_VERSION_SQL, STANDALONE_VERSION_HISTORY_IN_PROJECT_
 import type { PackageProgressStatus } from "./constants";
 import type { ProjectStatus } from "./domain-values";
 import { getTrialProgress } from "./trial-eligibility";
-import { packageCodeSql } from "./package-identity";
 import { getPackageDeactivationBlockingVersions } from "./settings-queries";
 import type { PackageSummary, PackageVersionSummary, SessionUser } from "./types";
 
@@ -77,7 +76,7 @@ function readPackagesOverview(
   const conditions = [includeInactive ? "" : "p.is_active = 1", scope.condition].filter(Boolean);
   const packages = all<Omit<PackageSummary, "isActive" | "trialVersions"> & { isActive: number }>(
     `${PACKAGE_SUMMARY_SQL} ${conditions.length === 0 ? "" : `WHERE ${conditions.join(" AND ")}`}
-     ORDER BY ${packageCodeSql("p.name", "p.code")} COLLATE NOCASE, p.id`,
+     ORDER BY p.code COLLATE NOCASE, p.id`,
     ...scope.values,
   ).map((row) => ({
     ...row,
@@ -146,7 +145,7 @@ export function getTransferPackageOptions(user: SessionUser, projectId?: number)
     `SELECT p.id, p.name, p.code, owner.name AS ownerName
      FROM packages p LEFT JOIN users owner ON owner.id = p.owner_id
      ${filter.where}
-     ORDER BY ${packageCodeSql("p.name", "p.code")} COLLATE NOCASE, p.id`,
+     ORDER BY p.code COLLATE NOCASE, p.id`,
     ...filter.values,
   );
 }
@@ -259,7 +258,7 @@ export function getProjectPackagePreview(projectId: number, limit: number) {
        SELECT DISTINCT u.package_id ${projectPackageUsages}
      ) membership ON membership.package_id = p.id
      LEFT JOIN areas a ON a.id = p.area_id
-     ORDER BY ${packageCodeSql("p.name", "p.code")} COLLATE NOCASE, p.id
+     ORDER BY p.code COLLATE NOCASE, p.id
      LIMIT ?`,
     projectId,
     limit,
@@ -332,7 +331,7 @@ export function getLegacyImportPackageOptions(areaIds: readonly number[] | null)
   return all<{ id: number; name: string; code: string }>(
     `SELECT p.id, p.name, p.code FROM packages p
      ${scope.condition ? `WHERE ${scope.condition}` : ""}
-     ORDER BY ${packageCodeSql("p.name", "p.code")} COLLATE NOCASE, p.id`,
+     ORDER BY p.code COLLATE NOCASE, p.id`,
     ...scope.values,
   );
 }
@@ -359,7 +358,7 @@ export function getPackageSettingsDirectory(areaIds: readonly number[] | null) {
      LEFT JOIN users o ON o.id = p.owner_id
      ${PACKAGE_CURRENT_VERSION_JOIN_SQL}
      ${scope.condition ? `WHERE ${scope.condition}` : ""}
-     ORDER BY ${packageCodeSql("p.name", "p.code")} COLLATE NOCASE, p.id`,
+     ORDER BY p.code COLLATE NOCASE, p.id`,
     ...scope.values,
   );
   return withTrialProgress(rows.map((row) => ({ ...row, isActive: Boolean(row.isActive) })));

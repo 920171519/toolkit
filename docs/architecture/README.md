@@ -37,7 +37,7 @@
 | 概念 | 权威记录 | 所有者 |
 | --- | --- | --- |
 | 登录和业务分工 | `sessions`、`users`、项目和责任田分工表 | `auth` 与 `user-settings` 管理账号及会话，`area-settings` 与 `project-settings` 管理分工，`access` 解释读取和办理范围。Cookie 承载会话，下一次请求按服务端记录校验。 |
-| 软件包身份和使用范围 | `packages`、`package_usages` | `package-settings` 写入。`package-identity` 投影旧资料中的编码与名称，流程关联继续按 ID。 |
+| 软件包身份和使用范围 | `packages`、`package_usages` | `package-settings` 写入。旧库启动时归正历史对调字段，运行中的展示、筛选和排序直接使用持久化的编码与名称。流程关联按 ID。 |
 | 共享版本状态 | `package_versions` | `release-workflow` 办理共享试制及转正，`version-void-workflow` 负责写入作废记录。 |
 | 项目办理状态与验收事实 | `version_transfer_requests.status`、`integration_status` | `transfer-workflow` 创建申请，`batch-workflow` 写入验收，`release-workflow` 更新发布状态。两种状态描述各自的事实，试制与转正资格使用项目验收和版本证据。 |
 | 批次与完整配套 | `integration_batches`、`batch_items` | `batch-workflow` 保存状态和版本快照。转测准备通过批次查询在单条 SQLite 语句中读取草稿标题、配套和修订依据，保存时由批次写入模块复核修订号。批次对比读取两份快照。`integration-conclusion` 定义受影响版本的选择规则。 |

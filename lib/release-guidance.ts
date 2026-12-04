@@ -8,7 +8,6 @@ import {
 import { bindingBarcodeProgress } from "./binding-barcode-results";
 import { isBindingReleaseOpen } from "./binding-availability";
 import { db, one } from "./db";
-import { packageIdentity } from "./package-identity";
 import { bindingFlowApprovalBlocker, canSubmitBindingFlow } from "./permissions";
 import { getTrialNodeUsages, getTrialReleaseEligibility, missingTrialNodeAssignments } from "./trial-eligibility";
 import { getActiveReleaseRequests, getFormalReleaseCheck } from "./trial-readiness";
@@ -89,7 +88,6 @@ export function createTrialReleaseGuidanceReader(user: SessionUser) {
     let restricted = 0;
     const args = { returnTo: context.returnTo };
     const canConfigurePackage = canManagePackageArea(user, version.areaId);
-    const identity = packageIdentity(version);
     for (const row of evidence) {
       if (row.passed || (releaseMode && row.usable)) continue;
       if (!canRead(row.projectId)) {
@@ -110,7 +108,7 @@ export function createTrialReleaseGuidanceReader(user: SessionUser) {
       }
       const requestsHref = workflowHref("/submissions", row.projectId, {
         ...args,
-        q: identity.code,
+        q: version.code,
         request: row.requestStatus === "PENDING" ? row.requestId : undefined,
       });
       const batch = getReadableLinkedBatchEvidence(user, row, batchScope);
@@ -141,7 +139,7 @@ export function createTrialReleaseGuidanceReader(user: SessionUser) {
     return {
       status: version.status,
       canManage: Boolean(preferred) || user.role === "ADMIN",
-      description: `${identity.code} ${version.version} · ${evidence.filter((row) => row.passed).length}/${evidence.length} 个在行使用项目验收通过`,
+      description: `${version.code} ${version.version} · ${evidence.filter((row) => row.passed).length}/${evidence.length} 个在行使用项目验收通过`,
       href: preferred?.requestId && items.length === 0
         ? workflowHref(`/trial/ready/${preferred.requestId}`, preferred.projectId, args) : undefined,
       items,
@@ -167,14 +165,13 @@ export function getFormalReleaseGuidance(reader: TrialDetailReader, versionId: n
   const manageable = readable.filter((request) => canManageProjectWorkflowForProject(user, request.projectId));
   const preferred = manageable.find((request) => request.projectId === context.projectId) ?? manageable[0];
   const canManage = Boolean(preferred);
-  const identity = packageIdentity(version);
   const args = { returnTo: context.returnTo };
   const bindingArgs = { ...context.bindingListState, ...args };
   const projectScope = (projectId: number) => canReadProject(projectId) ? projectId : undefined;
   const traceHref = workflowHref(`/versions/${versionId}`, context.projectId === undefined ? undefined : projectScope(context.projectId), args);
   if (!releaseOpen) return {
     status: version.status, canManage, pendingFlowCount: 0,
-    description: `${identity.code} ${version.version}`,
+    description: `${version.code} ${version.version}`,
     items: [{
       title: version.status === "FORMAL" ? "该版本已转正" : version.status === "VOID" ? "该版本已作废" : "该版本不在转正流程中",
       href: traceHref,
@@ -263,7 +260,7 @@ export function getFormalReleaseGuidance(reader: TrialDetailReader, versionId: n
     status: version.status,
     canManage,
     pendingFlowCount,
-    description: `${identity.code} ${version.version} · ${version.bindingMode === "SKIPPED" ? "整版无需绑定" : `已完成 ${binding.settled}/${binding.total} 个节点`}`,
+    description: `${version.code} ${version.version} · ${version.bindingMode === "SKIPPED" ? "整版无需绑定" : `已完成 ${binding.settled}/${binding.total} 个节点`}`,
     href: ready && preferred ? workflowHref(`/formal/${versionId}`, preferred.projectId, args) : undefined,
     items,
   };
